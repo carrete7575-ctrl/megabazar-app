@@ -1,199 +1,775 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MegaBazar - Vender Productos</title>
-  <style>
-    body {
-      background-color: #0b0f19;
-      color: #ffffff;
-      font-family: system-ui, -apple-system, sans-serif;
-      margin: 0;
-      padding: 20px;
-    }
-    h1 { font-size: 28px; margin-bottom: 20px; }
-    .panel {
-      background-color: #161b26;
-      border-radius: 16px;
-      padding: 20px;
-      border: 1px solid #262d3d;
-    }
-    .badge {
-      background-color: #198754;
-      color: white;
-      padding: 6px 14px;
-      border-radius: 20px;
-      font-size: 13px;
-      font-weight: bold;
-      display: inline-block;
-      margin-bottom: 15px;
-    }
-    input, select {
-      width: 100%;
-      padding: 14px;
-      margin-bottom: 14px;
-      background-color: #252a34;
-      border: 1px solid #374151;
-      border-radius: 10px;
-      color: white;
-      font-size: 16px;
-      box-sizing: border-box;
-    }
-    /* Botón de cámara personalizado */
-    .btn-camara {
-      display: block;
-      width: 100%;
-      padding: 14px;
-      margin-bottom: 14px;
-      background-color: #252a34;
-      border: 2px dashed #4b5563;
-      border-radius: 10px;
-      color: #d1d5db;
-      text-align: center;
-      font-size: 16px;
-      cursor: pointer;
-      box-sizing: border-box;
-    }
-    #vistaPrevia {
-      width: 100%;
-      max-height: 220px;
-      object-fit: cover;
-      border-radius: 10px;
-      margin-bottom: 14px;
-      display: none;
-    }
-    .btn-publicar {
-      width: 100%;
-      padding: 15px;
-      background-color: #4b5563;
-      color: white;
-      border: none;
-      border-radius: 10px;
-      font-size: 16px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    .btn-publicar:disabled { opacity: 0.6; }
-    .nota { color: #9ca3af; font-size: 14px; margin-top: 15px; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080b2d">
+<title>MegaBazar</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111318;color:#e8edff;font:16px Arial,sans-serif}
+header{background:#050b32;padding:20px;color:white}
+.top-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:clamp(30px,7vw,44px);margin:6px 0}
+input,select{display:block;width:100%;padding:14px;border:1px solid #49516a;border-radius:12px;background:#292929;color:white;font-size:16px;margin:10px 0}
+main{padding:18px 16px 110px;max-width:900px;margin:auto}
+.hero,.panel,.card{background:#1b1f2b;border-radius:18px;padding:18px;margin:12px 0 22px}
+.chips{display:flex;gap:8px;overflow-x:auto;margin:12px 0 25px}
+button{border:0;border-radius:12px;padding:12px 14px;background:#454545;color:#e9efff;font-size:16px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.55;cursor:not-allowed}
+.chip{white-space:nowrap;background:#292e3c}
+.chip.active{background:#243c85}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.card{padding:12px;margin:0;min-width:0}
+.emoji{background:#292e3c;border-radius:12px;text-align:center;font-size:40px;padding:18px;min-height:85px;overflow:hidden}
+.emoji img{width:100%;height:110px;object-fit:cover;border-radius:8px}
+.price{font-size:20px;font-weight:bold;color:#a9c2ff}
+.card button{width:100%;margin-top:8px}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#202126;display:flex;justify-content:space-around;gap:4px;padding:12px 4px;z-index:5;border-top:1px solid #45464d}
+.nav button{padding:13px 10px;flex:1}
+.hidden{display:none!important}
+.btn-del{background:#a82d35}
+.btn-sec{background:#354a79}
+.btn-admin{background:#1b6b32;font-size:14px;padding:10px 14px}
+.badge{display:inline-block;background:#1b6b32;padding:6px 10px;border-radius:20px}
+.msg{min-height:20px;color:#ffb4b4;overflow-wrap:anywhere}
+.ok{color:#a7e8b4}
+.note{font-size:13px;color:#b9c3df;line-height:1.45}
+.empty{color:#c6cbe0}
+@media(max-width:420px){.grid{grid-template-columns:1fr}.nav button{font-size:14px;padding:12px 5px}}
+</style>
+
+<!-- Firebase compat SDKs: must load before the application script below -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 </head>
 <body>
-
-  <h1>Vender productos</h1>
-
-  <div class="panel">
-    <div class="badge">📦 PANEL DE VENDEDOR</div>
-    <h2>Publicar producto</h2>
-
-    <form id="formProducto">
-      <input type="text" id="nombre" placeholder="Nombre del producto" required>
-
-      <select id="categoria">
-        <option value="Electrónica">Electrónica</option>
-        <option value="Ropa">Ropa</option>
-        <option value="Hogar">Hogar</option>
-        <option value="Otros">Otros</option>
-      </select>
-
-      <input type="number" id="precio" placeholder="Precio en €" step="0.01" required>
-
-      <!-- Botón para abrir cámara o galería -->
-      <label for="inputFoto" class="btn-camara" id="textoCamara">
-        📷 Hacer foto o elegir imagen
-      </label>
-      <input type="file" id="inputFoto" accept="image/*" capture="environment" style="display: none;" required>
-
-      <!-- Vista previa de la foto tomada -->
-      <img id="vistaPrevia" alt="Vista previa del producto">
-
-      <button type="submit" class="btn-publicar" id="btnPublicar">
-        Publicar en MegaBazar
-      </button>
-    </form>
-
-    <p class="nota" id="estadoMensaje">
-      La publicación en la nube requiere que Firebase esté configurado y que Firestore permita la operación.
-    </p>
+<header>
+  <div class="top-bar">
+    <div>
+      <h1>🛍️ MegaBazar</h1>
+      <p style="margin:0">Compra. Vende. Descubre.</p>
+    </div>
+    <button type="button" class="btn-admin" id="adminButton">👑 Administrador</button>
   </div>
+  <input id="search" placeholder="¿Qué estás buscando?" aria-label="Buscar productos">
+</header>
 
-  <!-- Firebase SDK (v10) -->
-  <script type="module">
-    import { initializeApp } from "https://gstatic.com";
-    import { getFirestore, collection, addDoc, serverTimestamp } from "https://gstatic.com";
-    import { getStorage, ref, uploadBytes, getDownloadURL } from "https://gstatic.com";
+<main>
+  <section id="home">
+    <div class="hero">
+      <h2>¡Bienvenido a MegaBazar!</h2>
+      <p>Compra y vende productos nuevos y de segunda mano en toda España.</p>
+      <b>Envío gratuito incluido en el precio</b>
+    </div>
+    <h2>Categorías</h2>
+    <div id="cats" class="chips"></div>
+    <h2>Productos disponibles</h2>
+    <div id="products" class="grid"></div>
+    <p id="productsMsg" class="empty"></p>
+  </section>
 
-    // ⚠️ PEGA AQUÍ TUS CREDENCIALES DE FIREBASE
-    const firebaseConfig = {
-      apiKey: "TU_API_KEY",
-      authDomain: "TU_://firebaseapp.com",
-      projectId: "TU_PROYECTO",
-      storageBucket: "TU_://appspot.com",
-      messagingSenderId: "TU_SENDER_ID",
-      appId: "TU_APP_ID"
-    };
+  <section id="cart" class="hidden">
+    <h2>Mi carrito</h2>
+    <div class="panel" id="cartItems">Tu carrito está vacío.</div>
+    <div class="panel">
+      <h3>Finalizar pedido</h3>
+      <p class="note">Introduce los datos de entrega para crear un pedido. Esta versión registra pedidos como “Pendiente de pago”; no cobra dinero todavía. Para pagos reales debes conectar Stripe u otro proveedor mediante un servidor seguro.</p>
+      <input id="shipName" placeholder="Nombre y apellidos" autocomplete="name">
+      <input id="shipAddress" placeholder="Dirección de envío" autocomplete="street-address">
+      <input id="shipCity" placeholder="Código postal y localidad" autocomplete="postal-code">
+      <input id="shipPhone" placeholder="Teléfono de contacto" autocomplete="tel">
+      <button type="button" id="placeOrder" style="width:100%">Crear pedido</button>
+      <p id="orderMsg" class="msg" aria-live="polite"></p>
+      <h3>Mis pedidos</h3>
+      <div id="myOrders">Inicia sesión para consultar tus pedidos.</div>
+    </div>
+  </section>
 
-    const app = initializeApp(firebaseConfig);
-    const db = getFirestore(app);
-    const storage = getStorage(app);
+  <section id="sell" class="hidden">
+    <h2>Vender productos</h2>
+    <div id="guest" class="panel">
+      <p>Inicia sesión con la cuenta autorizada para gestionar productos.</p>
+      <button type="button" id="goAccount">Ir a Cuenta</button>
+    </div>
+    <div id="adminPanel" class="panel hidden">
+      <span class="badge" id="managementBadge">📦 PANEL DE VENDEDOR</span>
+      <h3>Publicar producto</h3>
+      <form id="productForm">
+        <input id="title" placeholder="Nombre del producto" maxlength="100" required>
+        <select id="category" required>
+          <option>Electrónica</option><option>Moda</option><option>Hogar</option>
+          <option>Deporte</option><option>Juguetes</option><option>Motor</option>
+        </select>
+        <input id="price" type="number" min="0.01" max="10000000" step="0.01" placeholder="Precio en €" required>
+        <input id="icon" placeholder="Emoji o enlace https:// (opcional)" maxlength="500">
+        <button type="submit" id="publish" style="width:100%">Publicar en MegaBazar</button>
+      </form>
+      <p id="publishMsg" class="msg" aria-live="polite"></p>
+      <p class="note">La publicación en la nube requiere que Firebase esté configurado y que Firestore permita la operación.</p>
+      <hr style="border-color:#3a4053;margin:24px 0">
+      <h3>Resumen de la tienda</h3>
+      <div class="grid">
+        <div class="card"><p class="note">Productos publicados</p><h2 id="adminProductCount">0</h2></div>
+        <div class="card"><p class="note">Pedidos registrados</p><h2 id="adminOrderCount">0</h2></div>
+      </div>
+      <h3>Gestionar productos</h3>
+      <div id="adminProductsList" class="panel">Cargando productos…</div>
+      <hr style="border-color:#3a4053;margin:24px 0">
+      <h3>Pedidos y ventas</h3>
+      <p class="note">Los pedidos aparecerán aquí cuando tu aplicación tenga un proceso de compra que los guarde en la colección <code>orders</code> de Firestore.</p>
+      <div id="adminOrdersList" class="panel">Todavía no se han cargado pedidos.</div>
+      <hr style="border-color:#3a4053;margin:24px 0">
+      <h3>Usuarios</h3>
+      <p class="note">Por seguridad, una página web no puede enumerar directamente todos los usuarios de Firebase Authentication. Para un listado real hace falta una función segura de servidor (Firebase Admin SDK). No mostramos datos de usuarios que no estén disponibles.</p>
+      <div id="adminUsersInfo" class="panel">La gestión de usuarios requiere configurar una función segura en el servidor.</div>
+    </div>
+  </section>
 
-    const inputFoto = document.getElementById('inputFoto');
-    const vistaPrevia = document.getElementById('vistaPrevia');
-    const textoCamara = document.getElementById('textoCamara');
-    const form = document.getElementById('formProducto');
-    const btnPublicar = document.getElementById('btnPublicar');
-    const estadoMensaje = document.getElementById('estadoMensaje');
+  <section id="account" class="hidden">
+    <h2>Mi cuenta</h2>
+    <div id="authBox" class="panel">
+      <p>Inicia sesión o crea una cuenta.</p>
+      <form id="loginForm">
+        <input id="email" type="email" placeholder="Correo electrónico" autocomplete="email" required>
+        <input id="password" type="password" placeholder="Contraseña (mínimo 6 caracteres)" autocomplete="current-password" minlength="6" required>
+        <label for="accountRole">Tipo de cuenta</label>
+        <select id="accountRole">
+          <option value="buyer">Comprador</option>
+          <option value="seller">Vendedor</option>
+        </select>
+        <div style="display:flex;gap:8px">
+          <button type="submit" style="flex:1">Entrar</button>
+          <button type="button" class="btn-sec" id="registerButton" style="flex:1">Crear cuenta</button>
+        </div>
+      </form>
+      <p id="authMsg" class="msg" aria-live="polite"></p>
+    </div>
+    <div id="profile" class="panel hidden">
+      <span id="adminBadge" class="badge hidden">👑 ADMINISTRADOR PRINCIPAL</span>
+      <p>Sesión: <b id="userEmail"></b></p>
+      <p id="profileMsg"></p>
+      <button type="button" id="manage" class="hidden" style="width:100%;margin-bottom:8px">⚙️ Gestionar productos</button>
+      <button type="button" id="sellerProducts" class="hidden" style="width:100%;margin-bottom:8px">📦 Mis productos</button>
+      <button type="button" id="myOrdersButton" style="width:100%;margin-bottom:8px">🧾 Mis pedidos</button>
+      <button type="button" class="btn-del" id="logoutButton" style="width:100%">Cerrar sesión</button>
+    </div>
+  </section>
+</main>
 
-    // Mostrar vista previa en cuanto haces la foto
-    inputFoto.addEventListener('change', (e) => {
-      const archivo = e.target.files[0];
-      if (archivo) {
-        vistaPrevia.src = URL.createObjectURL(archivo);
-        vistaPrevia.style.display = 'block';
-        textoCamara.textContent = '🔄 Cambiar foto';
-      }
+<nav class="nav" aria-label="Navegación principal">
+  <button type="button" data-page="home">Inicio</button>
+  <button type="button" data-page="sell">Vender</button>
+  <button type="button" data-page="cart">Carrito</button>
+  <button type="button" data-page="account">Cuenta</button>
+</nav>
+
+<script>
+"use strict";
+
+/*
+  CONFIGURACIÓN:
+  1. Abre Firebase Console > Configuración del proyecto > Tus aplicaciones.
+  2. Copia la configuración web exacta y reemplaza los valores de firebaseConfig.
+  3. No publiques contraseñas privadas ni claves de cuentas de servicio.
+*/
+const ADMIN_EMAIL = "carrete7575@gmail.com";
+const firebaseConfig = {
+  apiKey: "AIzaSyDJVKNgig5glr7Pm3cbixrDnlAMdd3VR98",
+  authDomain: "megabazar-d836f.firebaseapp.com",
+  projectId: "megabazar-d836f",
+  storageBucket: "megabazar-d836f.firebasestorage.app",
+  messagingSenderId: "923808682916",
+  appId: "1:923808682916:web:7b8aa4901c00b6f36ca731"
+};
+
+
+const categories = ["Todos","Electrónica","Moda","Hogar","Deporte","Juguetes","Motor"];
+let products = [];
+let cart = [];
+let selectedCategory = "Todos";
+let isAdmin = false;
+let currentUser = null;
+let accountRole = "buyer";
+let db = null;
+let auth = null;
+let firebaseReady = false;
+let unsubscribeProducts = null;
+
+function $(id){ return document.getElementById(id); }
+
+function canManageProducts(){
+  return isAdmin || (Boolean(currentUser) && accountRole === "seller");
+}
+
+function show(id){
+  const valid = ["home","cart","sell","account"];
+  if(!valid.includes(id)) id = "home";
+  valid.forEach(function(page){
+    $(page).classList.toggle("hidden", page !== id);
+  });
+  if(id === "sell"){
+    $("guest").classList.toggle("hidden", canManageProducts());
+    $("adminPanel").classList.toggle("hidden", !canManageProducts());
+    drawAdminProducts();
+  }
+  if(id === "cart") drawCart();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+document.querySelectorAll("[data-page]").forEach(function(button){
+  button.addEventListener("click", function(){ show(button.dataset.page); });
+});
+$("adminButton").addEventListener("click", openAdmin);
+$("goAccount").addEventListener("click", function(){ show("account"); });
+$("manage").addEventListener("click", function(){ show("sell"); });
+$("sellerProducts").addEventListener("click", function(){ show("sell"); });
+$("myOrdersButton").addEventListener("click", function(){ show("cart"); loadMyOrders(); });
+$("placeOrder").addEventListener("click", placeOrder);
+$("logoutButton").addEventListener("click", logout);
+$("registerButton").addEventListener("click", register);
+$("loginForm").addEventListener("submit", function(event){
+  event.preventDefault();
+  login();
+});
+$("productForm").addEventListener("submit", function(event){
+  event.preventDefault();
+  addProduct();
+});
+$("search").addEventListener("input", drawProducts);
+
+function openAdmin(){
+  if(isAdmin) show("sell");
+  else {
+    show("account");
+    $("authMsg").textContent = "Inicia sesión con " + ADMIN_EMAIL + " para abrir el panel de administración.";
+  }
+}
+
+function drawCategories(){
+  const box = $("cats");
+  box.replaceChildren();
+  categories.forEach(function(category){
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "chip" + (category === selectedCategory ? " active" : "");
+    button.textContent = category;
+    button.addEventListener("click", function(){
+      selectedCategory = category;
+      drawCategories();
+      drawProducts();
     });
+    box.appendChild(button);
+  });
+}
 
-    // Subir foto a Storage y guardar producto en Firestore
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const archivo = inputFoto.files[0];
-      if (!archivo) return alert("Por favor, haz o selecciona una foto.");
+function drawProducts(){
+  const query = $("search").value.trim().toLowerCase();
+  const all = products.filter(function(product){
+    const categoryMatches = selectedCategory === "Todos" || product.cat === selectedCategory;
+    return categoryMatches && String(product.title || "").toLowerCase().includes(query);
+  });
+  const box = $("products");
+  box.replaceChildren();
+  $("productsMsg").textContent = all.length ? "" : "No se encontraron productos.";
+  drawAdminProducts();
+  all.forEach(function(product){
+    const card = document.createElement("article");
+    card.className = "card";
+    const visual = document.createElement("div");
+    visual.className = "emoji";
+    if(typeof product.icon === "string" && /^https:\/\//i.test(product.icon)){
+      const img = document.createElement("img");
+      img.src = product.icon;
+      img.alt = product.title;
+      img.loading = "lazy";
+      visual.appendChild(img);
+    } else {
+      visual.textContent = product.icon || "📦";
+    }
+    const heading = document.createElement("h3");
+    heading.textContent = product.title || "Producto";
+    const price = document.createElement("p");
+    price.className = "price";
+    price.textContent = Number(product.price).toFixed(2) + " €";
+    const add = document.createElement("button");
+    add.type = "button";
+    add.textContent = "Añadir al carrito";
+    add.addEventListener("click", function(){
+      cart.push(product);
+      drawCart();
+      add.textContent = "Añadido ✓";
+      window.setTimeout(function(){ add.textContent = "Añadir al carrito"; }, 900);
+    });
+    card.append(visual, heading, price, add);
+    if((isAdmin || (currentUser && product.owner === currentUser.uid)) && !product.demo){
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "btn-del";
+      del.textContent = "Borrar producto";
+      del.addEventListener("click", function(){ deleteProduct(product); });
+      card.appendChild(del);
+    }
+    box.appendChild(card);
+  });
+}
 
-      btnPublicar.disabled = true;
-      btnPublicar.textContent = "Subiendo foto y publicando...";
+function drawCart(){
+  const box = $("cartItems");
+  if ($("adminCartCount")) $("adminCartCount").textContent = String(cart.length);
+  box.replaceChildren();
+  if(!cart.length){
+    box.textContent = "Tu carrito está vacío.";
+    return;
+  }
+  let total = 0;
+  cart.forEach(function(product, index){
+    total += Number(product.price) || 0;
+    const row = document.createElement("p");
+    row.appendChild(document.createTextNode(
+      (product.title || "Producto") + " - " + (Number(product.price) || 0).toFixed(2) + " € "
+    ));
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "btn-del";
+    remove.textContent = "Quitar";
+    remove.addEventListener("click", function(){
+      cart.splice(index, 1);
+      drawCart();
+    });
+    row.appendChild(remove);
+    box.appendChild(row);
+  });
+  const totalLine = document.createElement("p");
+  const strong = document.createElement("b");
+  strong.textContent = "Total: " + total.toFixed(2) + " €";
+  totalLine.appendChild(strong);
+  box.appendChild(totalLine);
+  const clear = document.createElement("button");
+  clear.type = "button";
+  clear.className = "btn-sec";
+  clear.textContent = "Vaciar carrito";
+  clear.addEventListener("click", function(){
+    cart = [];
+    drawCart();
+  });
+  box.appendChild(clear);
+}
 
-      try {
-        // 1. Subir la imagen a Firebase Storage
-        const nombreUnico = `productos/${Date.now()}_${archivo.name}`;
-        const storageRef = ref(storage, nombreUnico);
-        await uploadBytes(storageRef, archivo);
-        const urlImagen = await getDownloadURL(storageRef);
+function drawAdminProducts(){
+  const count = $("adminProductCount");
+  const list = $("adminProductsList");
+  if (!count || !list) return;
+  count.textContent = String(products.length);
+  if (!canManageProducts()) {
+    list.textContent = "Inicia sesión con una cuenta de vendedor o administrador para gestionar productos.";
+    return;
+  }
+  const managedProducts = isAdmin ? products : products.filter(function(product){ return product.owner === currentUser.uid; });
+  list.replaceChildren();
+  if (!managedProducts.length) {
+    list.textContent = "Todavía no hay productos publicados en la base de datos.";
+    return;
+  }
+  managedProducts.forEach(function(product) {
+    const row = document.createElement("div");
+    row.style.cssText = "padding:12px 0;border-bottom:1px solid #3a4053";
+    const name = document.createElement("b");
+    name.textContent = product.title || "Producto sin nombre";
+    const details = document.createElement("p");
+    details.className = "note";
+    details.textContent = (product.cat || "Sin categoría") + " · " + (Number(product.price) || 0).toFixed(2) + " €";
+    const edit = document.createElement("button");
+    edit.type = "button";
+    edit.className = "btn-sec";
+    edit.textContent = "Editar";
+    edit.style.marginRight = "8px";
+    edit.addEventListener("click", function(){ editProduct(product); });
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "btn-del";
+    del.textContent = "Eliminar";
+    del.addEventListener("click", function(){ deleteProduct(product); });
+    row.append(name, details, edit, del);
+    list.appendChild(row);
+  });
+}
 
-        // 2. Guardar los datos + enlace de la foto en Firestore
-        await addDoc(collection(db, "productos"), {
-          nombre: document.getElementById('nombre').value,
-          categoria: document.getElementById('categoria').value,
-          precio: parseFloat(document.getElementById('precio').value),
-          imagenUrl: urlImagen,
-          creadoEn: serverTimestamp()
+function editProduct(product){
+  if (!(isAdmin || (currentUser && product.owner === currentUser.uid)) || !db || !product.id) {
+    setMessage("publishMsg", "No se puede editar: no tienes permisos o Firebase no está conectado.", false);
+    return;
+  }
+  const title = window.prompt("Nombre del producto:", product.title || "");
+  if (title === null) return;
+  if (!title.trim()) {
+    setMessage("publishMsg", "El nombre no puede estar vacío.", false);
+    return;
+  }
+  const priceText = window.prompt("Precio en euros:", String(Number(product.price) || 0));
+  if (priceText === null) return;
+  const price = Number(priceText);
+  if (!Number.isFinite(price) || price <= 0) {
+    setMessage("publishMsg", "El precio debe ser mayor que cero.", false);
+    return;
+  }
+  const category = window.prompt("Categoría (Electrónica, Moda, Hogar, Deporte, Juguetes o Motor):", product.cat || "Hogar");
+  if (category === null) return;
+  const allowed = ["Electrónica","Moda","Hogar","Deporte","Juguetes","Motor"];
+  if (!allowed.includes(category.trim())) {
+    setMessage("publishMsg", "Categoría no válida.", false);
+    return;
+  }
+  db.collection("products").doc(product.id).update({
+    title: title.trim(), price: price, cat: category.trim()
+  }).then(function(){
+    setMessage("publishMsg", "Producto actualizado correctamente.", true);
+  }).catch(function(error){
+    setMessage("publishMsg", "No se pudo editar: " + error.message + ". Revisa las reglas de Firestore.", false);
+  });
+}
+
+function startOrdersListener(){
+  const list = $("adminOrdersList");
+  if (!db || !list) return;
+  db.collection("orders").orderBy("createdAt", "desc").limit(100).onSnapshot(function(snapshot){
+    $("adminOrderCount").textContent = String(snapshot.size);
+    list.replaceChildren();
+    if (snapshot.empty) {
+      list.textContent = "No hay pedidos todavía. Los pedidos deben guardarse en Firestore en la colección orders.";
+      return;
+    }
+    snapshot.forEach(function(doc){
+      const order = doc.data() || {};
+      const row = document.createElement("div");
+      row.style.cssText = "padding:12px 0;border-bottom:1px solid #3a4053";
+      const heading = document.createElement("b");
+      heading.textContent = "Pedido " + doc.id;
+      const details = document.createElement("p");
+      details.className = "note";
+      details.textContent = "Estado: " + (order.status || "Pendiente") + " · Total: " + (Number(order.total) || 0).toFixed(2) + " €";
+      const select = document.createElement("select");
+      ["Pendiente","Pagado","En preparación","Enviado","Entregado","Cancelado"].forEach(function(status){
+        const option = document.createElement("option");
+        option.value = status;
+        option.textContent = status;
+        if ((order.status || "Pendiente") === status) option.selected = true;
+        select.appendChild(option);
+      });
+      const tracking = document.createElement("input");
+      tracking.placeholder = "Número de seguimiento del envío";
+      tracking.value = order.trackingNumber || "";
+      const save = document.createElement("button");
+      save.type = "button";
+      save.className = "btn-sec";
+      save.style.marginTop = "8px";
+      save.textContent = "Guardar estado y seguimiento";
+      save.addEventListener("click", function(){
+        if (!isAdmin) return;
+        db.collection("orders").doc(doc.id).update({status:select.value, trackingNumber:tracking.value.trim()}).then(function(){
+          details.textContent = "Estado: " + select.value + " · Total: " + (Number(order.total) || 0).toFixed(2) + " €";
+          setMessage("publishMsg", "Estado del pedido actualizado.", true);
+        }).catch(function(error){
+          setMessage("publishMsg", "No se pudo actualizar el pedido: " + error.message, false);
         });
+      });
+      row.append(heading, details, select, tracking, save);
+      list.appendChild(row);
+    });
+  }, function(error){
+    list.textContent = "No se pudieron leer pedidos. Si todavía no has configurado la colección orders o sus reglas, esta sección no estará disponible.";
+    console.warn("Pedidos no disponibles:", error.message);
+  });
+}
 
-        estadoMensaje.style.color = "#4ade80";
-        estadoMensaje.textContent = "✅ ¡Producto publicado correctamente!";
-        form.reset();
-        vistaPrevia.style.display = 'none';
-        textoCamara.textContent = '📷 Hacer foto o elegir imagen';
+function placeOrder(){
+  if (!cart.length) {
+    setMessage("orderMsg", "Tu carrito está vacío.", false);
+    return;
+  }
+  if (!currentUser || !db) {
+    setMessage("orderMsg", "Inicia sesión y comprueba la conexión a Firebase para crear un pedido.", false);
+    show("account");
+    return;
+  }
+  const name = $("shipName").value.trim();
+  const address = $("shipAddress").value.trim();
+  const city = $("shipCity").value.trim();
+  const phone = $("shipPhone").value.trim();
+  if (!name || !address || !city || !phone) {
+    setMessage("orderMsg", "Completa todos los datos de entrega.", false);
+    return;
+  }
+  const items = cart.map(function(p){ return {
+    productId: p.id || "", title: p.title || "Producto",
+    price: Number(p.price) || 0, quantity: 1
+  };});
+  const total = items.reduce(function(sum, item){ return sum + item.price * item.quantity; }, 0);
+  $("placeOrder").disabled = true;
+  db.collection("orders").add({
+    userId: currentUser.uid,
+    email: currentUser.email || "",
+    items: items,
+    total: total,
+    shipping: {name:name, address:address, city:city, phone:phone},
+    status: "Pendiente de pago",
+    paymentStatus: "No pagado",
+    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+  }).then(function(ref){
+    cart = [];
+    drawCart();
+    setMessage("orderMsg", "Pedido creado (" + ref.id + "). Estado: pendiente de pago. Para cobrar en línea hay que configurar una pasarela segura.", true);
+    loadMyOrders();
+  }).catch(function(error){
+    setMessage("orderMsg", "No se pudo crear el pedido: " + error.message + ". Revisa las reglas de Firestore.", false);
+  }).finally(function(){ $("placeOrder").disabled = false; });
+}
 
-      } catch (error) {
-        console.error(error);
-        estadoMensaje.style.color = "#f87171";
-        estadoMensaje.textContent = "❌ Error al publicar: " + error.message;
-      } finally {
-        btnPublicar.disabled = false;
-        btnPublicar.textContent = "Publicar en MegaBazar";
+function loadMyOrders(){
+  const box = $("myOrders");
+  if (!box) return;
+  if (!currentUser || !db) {
+    box.textContent = "Inicia sesión para consultar tus pedidos.";
+    return;
+  }
+  db.collection("orders").where("userId", "==", currentUser.uid).limit(50).get().then(function(snapshot){
+    box.replaceChildren();
+    if (snapshot.empty) {
+      box.textContent = "Todavía no tienes pedidos.";
+      return;
+    }
+    snapshot.forEach(function(doc){
+      const order = doc.data() || {};
+      const item = document.createElement("div");
+      item.className = "panel";
+      const title = document.createElement("b");
+      title.textContent = "Pedido " + doc.id;
+      const status = document.createElement("p");
+      status.textContent = "Estado: " + (order.status || "Pendiente");
+      const tracking = document.createElement("p");
+      tracking.textContent = "Seguimiento: " + (order.trackingNumber || "Aún no disponible");
+      const total = document.createElement("p");
+      total.textContent = "Total: " + (Number(order.total) || 0).toFixed(2) + " €";
+      item.append(title, status, tracking, total);
+      box.appendChild(item);
+    });
+  }).catch(function(error){
+    box.textContent = "No se pudieron consultar tus pedidos: " + error.message;
+  });
+}
+
+function setMessage(id, message, success){
+  const el = $(id);
+  el.textContent = message;
+  el.classList.toggle("ok", Boolean(success));
+}
+
+function login(){
+  const email = $("email").value.trim();
+  const password = $("password").value;
+  if(!email || !password){
+    setMessage("authMsg", "Escribe tu correo y contraseña.", false);
+    return;
+  }
+  if(!firebaseReady || !auth){
+    setMessage("authMsg", "Firebase no está conectado. Revisa la configuración y las bibliotecas de Firebase.", false);
+    return;
+  }
+  setMessage("authMsg", "Iniciando sesión…", true);
+  auth.signInWithEmailAndPassword(email, password).catch(function(error){
+    setMessage("authMsg", friendlyAuthError(error), false);
+  });
+}
+
+function register(){
+  const email = $("email").value.trim();
+  const password = $("password").value;
+  if(!email || !password){
+    setMessage("authMsg", "Escribe tu correo y una contraseña.", false);
+    return;
+  }
+  if(password.length < 6){
+    setMessage("authMsg", "La contraseña debe tener al menos 6 caracteres.", false);
+    return;
+  }
+  if(!firebaseReady || !auth){
+    setMessage("authMsg", "Firebase no está conectado. Revisa la configuración y las bibliotecas de Firebase.", false);
+    return;
+  }
+  setMessage("authMsg", "Creando cuenta…", true);
+  const role = $("accountRole") ? $("accountRole").value : "buyer";
+  auth.createUserWithEmailAndPassword(email, password).then(function(credential){
+    accountRole = role;
+    return db.collection("users").doc(credential.user.uid).set({
+      email: email, role: role, createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+  }).then(function(){
+    setMessage("authMsg", "Cuenta creada correctamente.", true);
+  }).catch(function(error){
+    setMessage("authMsg", friendlyAuthError(error), false);
+  });
+}
+
+function logout(){
+  if(!auth || !firebaseReady){
+    currentUser = null;
+    isAdmin = false;
+    updateAccountUI();
+    show("home");
+    setMessage("authMsg", "Sesión local cerrada.", true);
+    return;
+  }
+  auth.signOut().then(function(){
+    show("home");
+  }).catch(function(error){
+    setMessage("authMsg", "No se pudo cerrar sesión: " + error.message, false);
+  });
+}
+
+function friendlyAuthError(error){
+  const code = error && error.code ? error.code : "";
+  const messages = {
+    "auth/invalid-email":"El correo electrónico no es válido.",
+    "auth/user-not-found":"No existe una cuenta con ese correo.",
+    "auth/wrong-password":"La contraseña no es correcta.",
+    "auth/invalid-credential":"Correo o contraseña incorrectos.",
+    "auth/email-already-in-use":"Ese correo ya tiene una cuenta.",
+    "auth/weak-password":"La contraseña es demasiado débil.",
+    "auth/operation-not-allowed":"Activa Email/Contraseña en Firebase Authentication.",
+    "auth/network-request-failed":"Error de conexión. Comprueba Internet.",
+    "auth/too-many-requests":"Demasiados intentos. Espera un poco y vuelve a probar."
+  };
+  return messages[code] || ("Error de autenticación: " + (error && error.message ? error.message : "desconocido"));
+}
+
+function updateAccountUI(){
+  const signedIn = Boolean(currentUser);
+  $("authBox").classList.toggle("hidden", signedIn);
+  $("profile").classList.toggle("hidden", !signedIn);
+  $("adminBadge").classList.toggle("hidden", !isAdmin);
+  $("manage").classList.toggle("hidden", !isAdmin);
+  if ($("managementBadge")) $("managementBadge").textContent = isAdmin ? "👑 MODO ADMINISTRADOR ACTIVO" : "📦 PANEL DE VENDEDOR";
+  $("sellerProducts").classList.toggle("hidden", !(isAdmin || accountRole === "seller"));
+  $("userEmail").textContent = signedIn ? currentUser.email : "";
+  $("profileMsg").textContent = isAdmin ? "Tienes acceso al panel de administración." : (accountRole === "seller" ? "Cuenta de vendedor activa." : "Cuenta de comprador activa.");
+  $("guest").classList.toggle("hidden", canManageProducts());
+  $("adminPanel").classList.toggle("hidden", !canManageProducts());
+  drawProducts();
+  drawAdminProducts();
+}
+
+function addProduct(){
+  if(!canManageProducts() || !currentUser){
+    setMessage("publishMsg", "Debes iniciar sesión con una cuenta de vendedor o administrador.", false);
+    return;
+  }
+  const title = $("title").value.trim();
+  const cat = $("category").value;
+  const price = Number($("price").value);
+  const icon = $("icon").value.trim() || "📦";
+  if(!title || !Number.isFinite(price) || price <= 0){
+    setMessage("publishMsg", "Escribe un nombre y un precio mayor que cero.", false);
+    return;
+  }
+  if(icon.startsWith("http://")){
+    setMessage("publishMsg", "Por seguridad, las imágenes deben usar una dirección HTTPS.", false);
+    return;
+  }
+  const item = {
+    title:title, cat:cat, price:price, icon:icon,
+    createdAt: firebaseReady ? firebase.firestore.FieldValue.serverTimestamp() : new Date().toISOString(),
+    owner: currentUser.uid
+  };
+  if(!db){
+    setMessage("publishMsg", "No hay conexión con Firestore; no se ha guardado el producto.", false);
+    return;
+  }
+  $("publish").disabled = true;
+  db.collection("products").add(item).then(function(){
+    $("productForm").reset();
+    setMessage("publishMsg", "Producto publicado correctamente.", true);
+  }).catch(function(error){
+    setMessage("publishMsg", "No se pudo publicar: " + error.message + ". Revisa las reglas de Firestore.", false);
+  }).finally(function(){
+    $("publish").disabled = false;
+  });
+}
+
+function deleteProduct(product){
+  if(!(isAdmin || (currentUser && product.owner === currentUser.uid)) || !db || !product.id) return;
+  if(!window.confirm('¿Quieres borrar "' + product.title + '"?')) return;
+  db.collection("products").doc(product.id).delete().then(function(){
+    setMessage("publishMsg", "Producto eliminado.", true);
+  }).catch(function(error){
+    alert("No se pudo borrar el producto: " + error.message);
+  });
+}
+
+function startProductsListener(){
+  if(!db) return;
+  if(unsubscribeProducts) unsubscribeProducts();
+  unsubscribeProducts = db.collection("products").onSnapshot(function(snapshot){
+    products = snapshot.docs.map(function(doc){
+      return Object.assign({id:doc.id, demo:false}, doc.data());
+    });
+    drawProducts();
+  }, function(error){
+    $("productsMsg").textContent = "No se pudieron cargar los productos de Firebase. Comprueba las reglas de Firestore.";
+    console.error("Error cargando productos:", error);
+  });
+}
+
+function startFirebase(){
+  if(!window.firebase){
+    setMessage("authMsg", "No se pudieron cargar las bibliotecas de Firebase. Comprueba tu conexión a Internet.", false);
+    console.error("Firebase SDK no está disponible.");
+    return;
+  }
+  try{
+    if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    auth = firebase.auth();
+    db = firebase.firestore();
+    firebaseReady = true;
+
+    auth.onAuthStateChanged(function(user){
+      currentUser = user || null;
+      isAdmin = Boolean(user && user.email && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase());
+      accountRole = "buyer";
+      const rolePromise = (user && db) ? db.collection("users").doc(user.uid).get().then(function(doc){
+        if (doc.exists && doc.data().role) accountRole = doc.data().role;
+      }).catch(function(){}) : Promise.resolve();
+      rolePromise.then(function(){
+        updateAccountUI();
+        loadMyOrders();
+      });
+      if(user){
+        setMessage("authMsg", "", false);
       }
     });
-  </script>
+    startProductsListener();
+    startOrdersListener();
+  }catch(error){
+    firebaseReady = false;
+    auth = null;
+    db = null;
+    console.error("No se pudo iniciar Firebase:", error);
+    setMessage("authMsg", "Error de configuración de Firebase. Comprueba firebaseConfig.", false);
+  }
+}
+
+drawCategories();
+drawProducts();
+drawCart();
+startFirebase();
+
+/*
+SEGURIDAD:
+La comprobación de ADMIN_EMAIL en este HTML solo controla la interfaz.
+Protege las operaciones de Firestore con reglas de seguridad del servidor.
+No permitas escrituras públicas en la colección products.
+*/
+</script>
 </body>
 </html>
