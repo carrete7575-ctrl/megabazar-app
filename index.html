@@ -1,140 +1,9 @@
-<!doctype html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#080b2d">
-<link rel="manifest" href="manifest.json">
-<title>MegaBazar</title>
-<style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:#111318;color:#edf0ff;font:16px Arial,sans-serif;padding-bottom:85px}
-header{background:#080b2d;padding:18px 15px;position:sticky;top:0;z-index:5}
-.brand{font-size:clamp(26px,7vw,38px);font-weight:bold;margin-bottom:12px}
-main{padding:16px;max-width:850px;margin:auto}
-h1{font-size:26px}h2{font-size:20px}
-.card{background:#1d2230;border:1px solid #3a4055;border-radius:17px;padding:16px;margin:14px 0}
-label{display:block;margin:14px 0 7px;font-weight:bold}
-input,select,textarea{width:100%;padding:14px;border:1px solid #555b70;border-radius:12px;background:#292929;color:white;font:inherit;min-height:50px}
-textarea{min-height:90px}
-button{border:0;border-radius:12px;background:#818cff;color:#080b2d;font-weight:bold;font-size:16px;padding:13px;min-height:48px;cursor:pointer}
-.secondary{background:#414451;color:white}
-.danger{background:#a83240;color:white}
-.small-btn{padding:8px 10px;min-height:36px;font-size:13px}
-.actions{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap}
-.actions button{flex:1;min-width:130px}
-.bottom{position:fixed;bottom:0;left:0;right:0;background:#202127;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px;z-index:10;border-top:1px solid #3a4055}
-.bottom button{background:#41424d;color:white;padding:8px 2px;font-size:14px}
-.bottom button.active{background:#818cff;color:#080b2d}
-.muted{color:#b9bfd4;line-height:1.45;font-size:14px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px}
-.product{background:#1d2230;border:1px solid #3a4055;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between}
-.product img{width:100%;height:160px;object-fit:cover;background:#292e40}
-.info{padding:11px}
-.price{font-weight:bold;font-size:19px;margin:8px 0}
-.hidden{display:none !important}
-.preview, video{width:100%;max-height:300px;margin-top:12px;border-radius:12px;background:#000;object-fit:cover}
-.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #3a4055}
-</style>
-</head>
-<body>
-<header>
-  <div class="brand">🛍️ MegaBazar</div>
-  <input id="search" type="search" placeholder="¿Qué estás buscando?">
-</header>
-<main id="app"><h1>MegaBazar</h1><p>Cargando tienda…</p></main>
-<nav class="bottom">
-  <button data-page="home" class="active">Inicio</button>
-  <button data-page="sell">Vender</button>
-  <button data-page="cart">Carrito <span id="count">0</span></button>
-  <button data-page="account">Cuenta</button>
-</nav>
-
-<script>
-(function(){
-'use strict';
-if('serviceWorker' in navigator && location.protocol.startsWith('http')){
-  navigator.serviceWorker.register('sw.js').catch(function(){});
-}
-
-var ADMIN_EMAIL='carrete7575@gmail.com', PK='mb_products_v2', UK='mb_user_v2', CK='mb_cart_v2';
-var page='home', searchText='', photoData='', stream=null, app=document.getElementById('app');
-
-function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function read(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}
-function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){alert('Memoria llena. Elimina artículos antiguos o usa fotos más ligeras.');return false}}
-function products(){return read(PK,[])}
-function user(){return read(UK,null)}
-function isAdmin(){return !!user()&&String(user().email).toLowerCase()===ADMIN_EMAIL}
-function cart(){return read(CK,[])}
-function money(n){return Number(n||0).toLocaleString('es-ES',{style:'currency',currency:'EUR'})}
-function updateCount(){document.getElementById('count').textContent=cart().reduce(function(a,x){return a+Number(x.qty||1)},0)}
-
-function stopCamera(){
-  if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null;}
-}
-
-window.go=function(p){
-  stopCamera();
-  page=p;
-  document.querySelectorAll('.bottom button').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-page')===p)});
-  render();
-};
-
-document.querySelectorAll('.bottom button').forEach(function(b){b.addEventListener('click',function(){window.go(b.getAttribute('data-page'))})});
-document.getElementById('search').addEventListener('input',function(e){searchText=e.target.value.toLowerCase().trim();if(page!=='home'){window.go('home')}else{render()}});
-
-function render(){
-  updateCount();
-  if(page==='home')home();
-  else if(page==='sell')sell();
-  else if(page==='cart')cartPage();
-  else if(page==='account')account();
-  else if(page==='admin')adminPage();
-  else if(page==='privacy')privacyPage();
-  else home();
-}
-
-function addCart(id){
-  var p=products().find(function(x){return x.id===id});
-  if(!p)return;
-  var c=cart(), item=c.find(function(x){return x.id===id});
-  if(item){item.qty++}else{c.push({id:p.id,name:p.name,price:p.price,qty:1})}
-  save(CK,c);updateCount();alert('Añadido al carrito: '+p.name);
-}
-
-function home(){
-  var list=products().filter(function(p){return (p.name+' '+p.category+' '+(p.description||'')).toLowerCase().indexOf(searchText)>=0});
-  var html='<h1>Artículos</h1><p class="muted">Compra y vende de forma segura en MegaBazar.</p>';
-  if(!list.length){
-    html+='<div class="card">'+(searchText?'No hay artículos que coincidan.':'Todavía no hay artículos publicados.')+'<button id="goSell" style="width:100%;margin-top:14px">Publicar artículo</button></div>';
-  }else{
-    html+='<div class="grid">';
-    list.forEach(function(p){
-      html+='<article class="product"><img src="'+(p.image||'')+'" alt="'+esc(p.name)+'">'
-        +'<div class="info"><strong>'+esc(p.name)+'</strong>'
-        +'<p class="muted" style="margin:4px 0">'+esc(p.category)+'</p>'
-        +'<div class="price">'+money(p.price)+'</div>'
-        +'<button data-add="'+p.id+'" style="width:100%;margin-bottom:6px">Añadir al carrito</button>'
-        +'<button data-report="'+p.id+'" class="secondary small-btn" style="width:100%">🚩 Reportar</button>'
-        +'</div></article>';
-    });
-    html+='</div>';
-  }
-  app.innerHTML=html;
-  var b=document.getElementById('goSell');if(b)b.onclick=function(){window.go('sell')};
-  document.querySelectorAll('[data-add]').forEach(function(b){b.onclick=function(){addCart(b.getAttribute('data-add'))}});
-  document.querySelectorAll('[data-report]').forEach(function(b){
-    b.onclick=function(){alert('Gracias. El artículo ha sido marcado para revisión por el equipo de moderación de MegaBazar.')};
-  });
-}
-
 function sell(){
   photoData='';
   app.innerHTML='<h1>Publicar artículo</h1><div class="card"><form id="form">'
-    +'<label>Nombre del producto</label><input id="name" required maxlength="100" placeholder="Ej. Bolso negro">'
-    +'<label>Categoría</label><select id="category"><option>Moda y accesorios</option><option>Electrónica</option><option>Hogar</option><option>Juguetes</option><option>Deportes</option><option>Calzado</option><option>Otros</option></select>'
-    +'<label>Precio en euros</label><input id="price" type="number" min="0.01" step="0.01" required placeholder="15.00">'
+    +'<label>Nombre</label><input id="name" required maxlength="100" placeholder="Ej. Bolso negro">'
+    +'<label>Categoría</label><select id="category"><option>Moda y accesorios</option><option>Electrónica</option><option>Hogar</option><option>Otros</option></select>'
+    +'<label>Precio (€)</label><input id="price" type="number" min="0.01" step="0.01" required placeholder="15.00">'
     +'<label>Descripción</label><textarea id="desc" placeholder="Estado, talla, color..."></textarea>'
     +'<div class="card"><strong>Foto del artículo</strong>'
     +'<div class="actions"><button type="button" id="openCam">📷 Hacer foto</button><button type="button" class="secondary" id="gallery">🖼️ Galería</button></div>'
@@ -151,7 +20,7 @@ function sell(){
   document.getElementById('openCam').onclick=function(){
     if(navigator.mediaDevices && navigator.mediaDevices.getUserMedia){
       navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false})
-      .then(function(s){stream=s;video.srcObject=s;camBox.classList.remove('hidden');preview.classList.add('hidden');photoMsg.textContent='Apunta y captura la foto.'})
+      .then(function(s){stream=s;video.srcObject=s;camBox.classList.remove('hidden');preview.classList.add('hidden');photoMsg.textContent='Apunta y captura.'})
       .catch(function(){fb.click()});
     }else{fb.click()}
   };
@@ -171,3 +40,84 @@ function sell(){
     r.onload=function(){
       var im=new Image();
       im.onload=function(){
+        var scale=Math.min(1,800/Math.max(im.width,im.height)),cv=document.createElement('canvas');
+        cv.width=Math.round(im.width*scale);cv.height=Math.round(im.height*scale);
+        cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+        photoData=cv.toDataURL('image/jpeg',0.72);preview.src=photoData;preview.classList.remove('hidden');photoMsg.textContent='Foto cargada.';
+      };im.src=r.result;
+    };r.readAsDataURL(file);
+  }
+  g.onchange=function(){processFile(g.files[0])};fb.onchange=function(){processFile(fb.files[0])};
+
+  document.getElementById('form').onsubmit=function(e){
+    e.preventDefault();
+    if(!user()){document.getElementById('msg').textContent='Inicia sesión en Cuenta primero.';return}
+    if(!photoData){document.getElementById('msg').textContent='Añade una foto antes de publicar.';return}
+    var list=products();
+    list.unshift({id:String(Date.now()),name:document.getElementById('name').value.trim(),category:document.getElementById('category').value,price:parseFloat(document.getElementById('price').value),description:document.getElementById('desc').value.trim(),image:photoData,seller:user().email});
+    if(save(PK,list)){alert('¡Artículo publicado!');window.go('home')}
+  };
+}
+
+function cartPage(){
+  var c=cart(),html='<h1>Tu Carrito</h1>';
+  if(!c.length){html+='<div class="card">El carrito está vacío.</div>'}
+  else{
+    var total=0;html+='<div class="card">';
+    c.forEach(function(item,idx){total+=item.price*item.qty;html+='<div class="row"><div><strong>'+esc(item.name)+'</strong><br><span class="muted">'+item.qty+' x '+money(item.price)+'</span></div><button class="danger small-btn" data-del="'+idx+'">Quitar</button></div>'});
+    html+='<h2>Total: '+money(total)+'</h2><button id="checkout" style="width:100%">Confirmar pedido</button></div>';
+  }
+  app.innerHTML=html;
+  document.querySelectorAll('[data-del]').forEach(function(b){b.onclick=function(){var c=cart();c.splice(Number(b.getAttribute('data-del')),1);save(CK,c);render()}});
+  var chk=document.getElementById('checkout');if(chk)chk.onclick=function(){save(CK,[]);alert('¡Pedido confirmado!');render()};
+}
+
+function account(){
+  var u=user();
+  if(!u){
+    app.innerHTML='<h1>Cuenta</h1><div class="card"><p class="muted">Inicia sesión para publicar.</p><form id="loginForm">'
+      +'<label>Tu nombre</label><input id="uName" required>'
+      +'<label>Correo</label><input id="uEmail" type="email" required>'
+      +'<label style="font-weight:normal;font-size:14px;display:flex;gap:8px;align-items:center"><input type="checkbox" required style="width:20px;min-height:20px"> Acepto la Política de Privacidad.</label>'
+      +'<button type="submit" style="width:100%;margin-top:12px">Entrar</button></form>'
+      +'<button id="viewPrivacy" class="secondary" style="width:100%;margin-top:12px">Política de Privacidad</button></div>';
+    document.getElementById('loginForm').onsubmit=function(e){e.preventDefault();save(UK,{name:document.getElementById('uName').value.trim(),email:document.getElementById('uEmail').value.trim()});render()};
+  }else{
+    var html='<h1>Mi Cuenta</h1><div class="card"><p><strong>Nombre:</strong> '+esc(u.name)+'</p><p><strong>Email:</strong> '+esc(u.email)+'</p>';
+    if(isAdmin())html+='<button id="goAdmin" style="width:100%;margin-bottom:10px">Panel Admin</button>';
+    html+='<button id="viewPrivacy" class="secondary" style="width:100%;margin-bottom:10px">Política de Privacidad</button>'
+      +'<button id="logout" class="secondary" style="width:100%;margin-bottom:10px">Cerrar sesión</button>'
+      +'<button id="deleteAccount" class="danger" style="width:100%">Eliminar cuenta y datos</button></div>';
+    app.innerHTML=html;
+    if(isAdmin())document.getElementById('goAdmin').onclick=function(){window.go('admin')};
+    document.getElementById('logout').onclick=function(){localStorage.removeItem(UK);render()};
+    document.getElementById('deleteAccount').onclick=function(){
+      if(confirm('¿Borrar tu cuenta y artículos?')){
+        save(PK,products().filter(function(p){return p.seller!==u.email}));
+        localStorage.removeItem(UK);localStorage.removeItem(CK);alert('Datos eliminados.');render();
+      }
+    };
+  }
+  document.getElementById('viewPrivacy').onclick=function(){window.go('privacy')};
+}
+
+function privacyPage(){
+  app.innerHTML='<h1>Política de Privacidad</h1><div class="card muted">'
+    +'<p>MegaBazar recopila nombre, correo y fotos de artículos publicados. Puedes borrar tu cuenta y datos en Cuenta > Eliminar cuenta y datos. Contacto: '+ADMIN_EMAIL+'</p>'
+    +'<button id="backAcc" style="width:100%;margin-top:12px">Volver</button></div>';
+  document.getElementById('backAcc').onclick=function(){window.go('account')};
+}
+
+function adminPage(){
+  if(!isAdmin()){window.go('account');return}
+  var list=products(),html='<h1>Administración</h1><div class="card"><p class="muted">Artículos: '+list.length+'</p>';
+  list.forEach(function(p,idx){html+='<div class="row"><div><strong>'+esc(p.name)+'</strong> ('+money(p.price)+')<br><span class="muted">'+esc(p.seller)+'</span></div><button class="danger small-btn" data-rm="'+idx+'">Borrar</button></div>'});
+  html+='</div>';app.innerHTML=html;
+  document.querySelectorAll('[data-rm]').forEach(function(b){b.onclick=function(){var list=products();list.splice(Number(b.getAttribute('data-rm')),1);save(PK,list);render()}});
+}
+
+render();
+})();
+</script>
+</body>
+</html>
