@@ -53,7 +53,9 @@ button{border:0;border-radius:12px;background:#818cff;color:#080b2d;font-weight:
 <script>
 (function(){
 'use strict';
-if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){})}
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  navigator.serviceWorker.register('sw.js').catch(function(){});
+}
 
 var ADMIN_EMAIL='carrete7575@gmail.com', PK='mb_products_v2', UK='mb_user_v2', CK='mb_cart_v2';
 var page='home', searchText='', photoData='', stream=null, app=document.getElementById('app');
@@ -123,9 +125,7 @@ function home(){
   var b=document.getElementById('goSell');if(b)b.onclick=function(){window.go('sell')};
   document.querySelectorAll('[data-add]').forEach(function(b){b.onclick=function(){addCart(b.getAttribute('data-add'))}});
   document.querySelectorAll('[data-report]').forEach(function(b){
-    b.onclick=function(){
-      alert('Gracias. El artículo ha sido marcado para revisión por el equipo de moderación de MegaBazar.');
-    };
+    b.onclick=function(){alert('Gracias. El artículo ha sido marcado para revisión por el equipo de moderación de MegaBazar.')};
   });
 }
 
