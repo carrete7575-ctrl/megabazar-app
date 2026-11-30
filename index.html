@@ -1,10 +1,36 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#080b2d">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080b2d">
 <title>MegaBazar</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#111318;color:#e8edff;font:16px Arial,sans-serif}header{background:#050b32;padding:20px;color:white}.top-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}h1{font-size:clamp(30px,7vw,44px);margin:6px 0}input,select{display:block;width:100%;padding:14px;border:1px solid #49516a;border-radius:12px;background:#292929;color:white;font-size:16px;margin:10px 0}main{padding:18px 16px 100px;max-width:900px;margin:auto}.hero,.panel,.card{background:#1b1f2b;border-radius:18px;padding:18px;margin:12px 0 22px}.chips{display:flex;gap:8px;overflow-x:auto;margin:12px 0 25px}button{border:0;border-radius:12px;padding:12px 14px;background:#454545;color:#e9efff;font-size:16px;font-weight:bold;cursor:pointer}button:disabled{opacity:.55}.chip{white-space:nowrap;background:#292e3c}.chip.active{background:#243c85}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.card{padding:12px;margin:0;min-width:0}.visual{background:#292e3c;border-radius:12px;text-align:center;padding:8px;min-height:85px}.visual img{width:100%;height:180px;object-fit:cover;border-radius:8px}.price{font-size:20px;font-weight:bold;color:#a9c2ff}.card button{width:100%;margin-top:8px}.nav{position:fixed;bottom:0;left:0;right:0;background:#202126;display:flex;gap:4px;padding:10px 4px;z-index:5;border-top:1px solid #45464d}.nav button{flex:1;padding:13px 5px}.hidden{display:none!important}.btn-del{background:#a82d35}.btn-sec{background:#354a79}.btn-admin{background:#1b6b32;font-size:14px}.badge{display:inline-block;background:#1b6b32;padding:6px 10px;border-radius:20px}.msg{min-height:20px;color:#ffb4b4;overflow-wrap:anywhere}.ok{color:#a7e8b4}.note{font-size:13px;color:#b9c3df;line-height:1.45}.empty{color:#c6cbe0}#photoPreview{display:block;width:100%;max-height:280px;object-fit:contain;background:#292e3c;border-radius:12px;margin:10px 0}@media(max-width:420px){.grid{grid-template-columns:1fr}.nav button{font-size:14px}}
+*{box-sizing:border-box}
+body{margin:0;background:#111318;color:#e8edff;font:16px Arial,sans-serif}
+header{background:#050b32;padding:18px 16px}
+h1{font-size:clamp(30px,7vw,42px);margin:4px 0 14px}
+main{padding:16px 14px 100px;max-width:900px;margin:auto}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:5;display:flex;gap:5px;padding:8px;background:#202126;border-top:1px solid #45464d}
+button{border:0;border-radius:12px;padding:13px 12px;background:#7f8cff;color:#080b2d;font-size:16px;font-weight:bold;cursor:pointer}
+nav button{flex:1;background:#45464d;color:#fff;padding:13px 5px}
+input,select{display:block;width:100%;padding:14px;border:1px solid #49516a;border-radius:12px;background:#292929;color:white;font-size:16px;margin:10px 0}
+.panel,.hero,.card{background:#1b1f2b;border:1px solid #30364a;border-radius:17px;padding:16px;margin:12px 0 18px}
+.hidden{display:none!important}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.card{margin:0;padding:12px;min-width:0}
+.product-photo{width:100%;height:160px;object-fit:cover;border-radius:11px;background:#292e3c}
+.price{font-size:20px;font-weight:bold;color:#a9c2ff}
+.note{font-size:13px;line-height:1.45;color:#bdc6e0}
+.msg{overflow-wrap:anywhere;line-height:1.45}
+.ok{color:#a7e8b4}.error{color:#ffb4b4}
+#photoPreview{display:none;width:100%;max-height:260px;object-fit:contain;background:#111318;border-radius:12px;margin:10px 0}
+.file-label{display:block;background:#292e3c;border:1px solid #49516a;border-radius:12px;padding:14px;margin:10px 0}
+.file-label input{background:transparent;border:0;padding:8px 0;margin:0;color:#fff}
+.full{width:100%}
+.row{display:flex;gap:8px}.row>*{flex:1}
+@media(max-width:430px){.grid{grid-template-columns:1fr}}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -12,37 +38,279 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 </head>
 <body>
-<header><div class="top-bar"><div><h1>🛍️ MegaBazar</h1><p style="margin:0">Compra. Vende. Descubre.</p></div><button type="button" class="btn-admin" id="adminButton">👑 Administrador</button></div><input id="search" placeholder="¿Qué estás buscando?" aria-label="Buscar productos"></header>
+<header>
+  <h1>🛍️ MegaBazar</h1>
+  <input id="search" type="search" placeholder="¿Qué estás buscando?" aria-label="Buscar productos">
+</header>
 <main>
-<section id="home"><div class="hero"><h2>¡Bienvenido a MegaBazar!</h2><p>Compra y vende productos nuevos y de segunda mano en toda España.</p></div><h2>Categorías</h2><div id="cats" class="chips"></div><h2>Productos disponibles</h2><div id="products" class="grid"></div><p id="productsMsg" class="empty"></p></section>
-<section id="cart" class="hidden"><h2>Mi carrito</h2><div class="panel" id="cartItems">Tu carrito está vacío.</div></section>
-<section id="sell" class="hidden"><h2>Vender productos</h2><div id="guest" class="panel"><p>Inicia sesión o crea una cuenta para publicar artículos.</p><button type="button" id="goAccount">Ir a Cuenta</button></div><div id="sellerPanel" class="panel hidden"><span class="badge">📦 PUBLICAR ARTÍCULO</span><h3>Datos del producto</h3><form id="productForm"><input id="title" placeholder="Nombre del producto" maxlength="100" required><select id="category" required><option>Electrónica</option><option>Moda</option><option>Hogar</option><option>Deporte</option><option>Juguetes</option><option>Motor</option><option>Otros</option></select><input id="price" type="number" min="0.01" max="10000000" step="0.01" placeholder="Precio en €" required><label for="photo">📸 Hacer una foto o elegir de la galería</label><input id="photo" type="file" accept="image/*" capture="environment" required><img id="photoPreview" class="hidden" alt="Vista previa de la foto"><p class="note">Puedes hacer una foto con la cámara o seleccionar una imagen guardada en tu móvil.</p><button type="submit" id="publish" style="width:100%">Publicar artículo</button></form><p id="publishMsg" class="msg" aria-live="polite"></p><h3>Mis artículos</h3><div id="myProducts" class="panel">Inicia sesión para ver tus artículos.</div></div></section>
-<section id="account" class="hidden"><h2>Mi cuenta</h2><div id="authBox" class="panel"><p>Inicia sesión o crea una cuenta.</p><form id="loginForm"><input id="email" type="email" placeholder="Correo electrónico" autocomplete="email" required><input id="password" type="password" placeholder="Contraseña (mínimo 6 caracteres)" autocomplete="current-password" minlength="6" required><div style="display:flex;gap:8px"><button type="submit" style="flex:1">Entrar</button><button type="button" class="btn-sec" id="registerButton" style="flex:1">Crear cuenta</button></div></form><p id="authMsg" class="msg" aria-live="polite"></p></div><div id="profile" class="panel hidden"><p>Sesión: <b id="userEmail"></b></p><p id="profileMsg">Puedes publicar tus artículos desde la sección Vender.</p><button type="button" id="mySellButton" style="width:100%;margin-bottom:8px">📸 Publicar un artículo</button><button type="button" class="btn-del" id="logoutButton" style="width:100%">Cerrar sesión</button></div></section>
-</main><nav class="nav" aria-label="Navegación principal"><button type="button" data-page="home">Inicio</button><button type="button" data-page="sell">Vender</button><button type="button" data-page="cart">Carrito</button><button type="button" data-page="account">Cuenta</button></nav>
+  <section id="home">
+    <div class="hero"><h2>Compra. Vende. Descubre.</h2><p>Productos nuevos y de segunda mano.</p></div>
+    <h2>Productos disponibles</h2>
+    <div id="products" class="grid"></div>
+    <p id="productsMsg" class="msg note">Conectando con la tienda…</p>
+  </section>
+
+  <section id="sell" class="hidden">
+    <h2>Vender productos</h2>
+    <div class="panel">
+      <p>Para publicar un artículo, inicia sesión o crea una cuenta. Puedes hacer una foto con la cámara o elegirla de la galería.</p>
+      <form id="productForm">
+        <label for="title">Nombre del producto</label>
+        <input id="title" maxlength="100" placeholder="Ej. Gorro de invierno" required>
+        <label for="category">Categoría</label>
+        <select id="category" required>
+          <option>Electrónica</option><option>Moda</option><option>Hogar</option>
+          <option>Deporte</option><option>Juguetes</option><option>Motor</option><option>Otros</option>
+        </select>
+        <label for="price">Precio en euros</label>
+        <input id="price" type="number" min="0.01" max="10000000" step="0.01" placeholder="Ej. 15.00" required>
+        <label class="file-label" for="photo">
+          📸 Hacer una foto o elegir de la galería
+          <input id="photo" type="file" accept="image/*" capture="environment">
+        </label>
+        <img id="photoPreview" alt="Vista previa de la foto elegida">
+        <p id="photoMsg" class="note">Pulsa “Elegir archivo”. Si el selector no se abre, abre esta página en Chrome.</p>
+        <button id="publish" class="full" type="submit">Publicar artículo</button>
+      </form>
+      <p id="publishMsg" class="msg" aria-live="polite"></p>
+      <p class="note">La foto se sube a Firebase Storage y el artículo se guarda en Firestore. Firebase Storage debe estar activado en tu proyecto.</p>
+    </div>
+    <h2>Mis artículos</h2><div id="myProducts" class="panel">Inicia sesión para ver tus artículos.</div>
+  </section>
+
+  <section id="cart" class="hidden">
+    <h2>Mi carrito</h2><div id="cartItems" class="panel">Tu carrito está vacío.</div>
+  </section>
+
+  <section id="account" class="hidden">
+    <h2>Mi cuenta</h2>
+    <div id="authBox" class="panel">
+      <form id="loginForm">
+        <label for="email">Correo electrónico</label>
+        <input id="email" type="email" autocomplete="email" placeholder="tu correo" required>
+        <label for="password">Contraseña (mínimo 6 caracteres)</label>
+        <input id="password" type="password" minlength="6" autocomplete="current-password" placeholder="Contraseña" required>
+        <div class="row"><button type="submit">Entrar</button><button type="button" id="register">Crear cuenta</button></div>
+      </form>
+      <p id="authMsg" class="msg" aria-live="polite"></p>
+    </div>
+    <div id="profile" class="panel hidden">
+      <p>Sesión iniciada: <b id="userEmail"></b></p>
+      <p id="roleMsg"></p>
+      <button type="button" id="logout" class="full">Cerrar sesión</button>
+    </div>
+  </section>
+</main>
+<nav aria-label="Navegación">
+  <button type="button" data-page="home">Inicio</button>
+  <button type="button" data-page="sell">Vender</button>
+  <button type="button" data-page="cart">Carrito <span id="cartCount">0</span></button>
+  <button type="button" data-page="account">Cuenta</button>
+</nav>
 <script>
-'use strict';
-const ADMIN_EMAIL='carrete7575@gmail.com';
-const firebaseConfig={apiKey:'AIzaSyDJVKNgig5glr7Pm3cbixrDnlAMdd3VR98',authDomain:'megabazar-d836f.firebaseapp.com',projectId:'megabazar-d836f',storageBucket:'megabazar-d836f.firebasestorage.app',messagingSenderId:'923808682916',appId:'1:923808682916:web:7b8aa4901c00b6f36ca731'};
-const categories=['Todos','Electrónica','Moda','Hogar','Deporte','Juguetes','Motor','Otros'];let products=[],cart=[],selectedCategory='Todos',currentUser=null,isAdmin=false,db=null,auth=null,storage=null,firebaseReady=false,unsubscribeProducts=null;
-const $=id=>document.getElementById(id);
-function setMessage(id,msg,success){$(id).textContent=msg;$(id).classList.toggle('ok',!!success)}
-function show(id){['home','cart','sell','account'].forEach(p=>$(p).classList.toggle('hidden',p!==id));if(id==='sell'){const allowed=!!currentUser;$('guest').classList.toggle('hidden',allowed);$('sellerPanel').classList.toggle('hidden',!allowed);drawMyProducts()}if(id==='cart')drawCart();window.scrollTo({top:0,behavior:'smooth'})}
-document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.page)));
-$('adminButton').addEventListener('click',()=>{if(isAdmin)show('sell');else{show('account');setMessage('authMsg','Para administración, inicia sesión con '+ADMIN_EMAIL,false)}});
-$('goAccount').addEventListener('click',()=>show('account'));$('mySellButton').addEventListener('click',()=>show('sell'));$('logoutButton').addEventListener('click',logout);$('registerButton').addEventListener('click',register);$('search').addEventListener('input',drawProducts);
-$('loginForm').addEventListener('submit',e=>{e.preventDefault();login()});$('productForm').addEventListener('submit',e=>{e.preventDefault();addProduct()});$('photo').addEventListener('change',previewPhoto);
-function previewPhoto(){const f=$('photo').files[0],img=$('photoPreview');if(!f){img.classList.add('hidden');img.removeAttribute('src');return}if(!f.type.startsWith('image/')){setMessage('publishMsg','Elige un archivo de imagen.',false);$('photo').value='';img.classList.add('hidden');return}if(f.size>8*1024*1024){setMessage('publishMsg','La foto debe ocupar menos de 8 MB.',false);$('photo').value='';img.classList.add('hidden');return}img.src=URL.createObjectURL(f);img.classList.remove('hidden')}
-function drawCategories(){const box=$('cats');box.replaceChildren();categories.forEach(c=>{const b=document.createElement('button');b.type='button';b.className='chip'+(c===selectedCategory?' active':'');b.textContent=c;b.addEventListener('click',()=>{selectedCategory=c;drawCategories();drawProducts()});box.appendChild(b)})}
-function drawProducts(){const q=$('search').value.trim().toLowerCase(),all=products.filter(p=>(selectedCategory==='Todos'||p.cat===selectedCategory)&&String(p.title||'').toLowerCase().includes(q));const box=$('products');box.replaceChildren();$('productsMsg').textContent=all.length?'':'Todavía no hay artículos publicados que coincidan.';all.forEach(p=>{const card=document.createElement('article');card.className='card';const visual=document.createElement('div');visual.className='visual';if(p.photoUrl){const img=document.createElement('img');img.src=p.photoUrl;img.alt=p.title||'Foto del artículo';img.loading='lazy';visual.appendChild(img)}else visual.textContent='📦';const h=document.createElement('h3');h.textContent=p.title||'Artículo';const price=document.createElement('p');price.className='price';price.textContent=(Number(p.price)||0).toFixed(2)+' €';const add=document.createElement('button');add.type='button';add.textContent='Añadir al carrito';add.onclick=()=>{cart.push(p);drawCart();add.textContent='Añadido ✓'};card.append(visual,h,price,add);if(currentUser&&p.owner===currentUser.uid){const del=document.createElement('button');del.type='button';del.className='btn-del';del.textContent='Eliminar mi artículo';del.onclick=()=>deleteProduct(p);card.appendChild(del)}box.appendChild(card)})}
-function drawCart(){const box=$('cartItems');box.replaceChildren();if(!cart.length){box.textContent='Tu carrito está vacío.';return}let total=0;cart.forEach((p,i)=>{total+=Number(p.price)||0;const row=document.createElement('p');row.textContent=(p.title||'Artículo')+' — '+(Number(p.price)||0).toFixed(2)+' € ';const b=document.createElement('button');b.textContent='Quitar';b.onclick=()=>{cart.splice(i,1);drawCart()};row.appendChild(b);box.appendChild(row)});const t=document.createElement('b');t.textContent='Total: '+total.toFixed(2)+' €';box.appendChild(t)}
-function drawMyProducts(){const box=$('myProducts');if(!box)return;box.replaceChildren();if(!currentUser){box.textContent='Inicia sesión para ver tus artículos.';return}const mine=products.filter(p=>p.owner===currentUser.uid);if(!mine.length){box.textContent='Todavía no has publicado artículos.';return}mine.forEach(p=>{const row=document.createElement('p');row.textContent=p.title+' — '+Number(p.price).toFixed(2)+' € ';const b=document.createElement('button');b.className='btn-del';b.textContent='Eliminar';b.onclick=()=>deleteProduct(p);row.appendChild(b);box.appendChild(row)})}
-function login(){if(!firebaseReady){setMessage('authMsg','No se pudo conectar con Firebase. Comprueba Internet y la configuración.',false);return}auth.signInWithEmailAndPassword($('email').value.trim(),$('password').value).catch(e=>setMessage('authMsg',friendlyError(e),false))}
-function register(){if(!firebaseReady){setMessage('authMsg','No se pudo conectar con Firebase. Comprueba Internet y la configuración.',false);return}const email=$('email').value.trim(),pass=$('password').value;if(!email||pass.length<6){setMessage('authMsg','Escribe un correo válido y una contraseña de al menos 6 caracteres.',false);return}auth.createUserWithEmailAndPassword(email,pass).then(()=>setMessage('authMsg','Cuenta creada. Ya puedes publicar artículos con fotos.',true)).catch(e=>setMessage('authMsg',friendlyError(e),false))}
-function friendlyError(e){const map={'auth/invalid-email':'El correo no es válido.','auth/invalid-credential':'Correo o contraseña incorrectos.','auth/email-already-in-use':'Ese correo ya tiene una cuenta.','auth/weak-password':'La contraseña es demasiado débil.','auth/operation-not-allowed':'Activa Email/Contraseña en Firebase Authentication.','auth/network-request-failed':'Comprueba tu conexión a Internet.','storage/unauthorized':'Firebase Storage no permite subir la foto. Revisa sus reglas.','permission-denied':'Firestore no permite guardar el artículo. Revisa sus reglas.'};return map[e.code]||('No se pudo completar la operación: '+(e.message||e.code||'error desconocido'))}
-function logout(){if(auth)auth.signOut().then(()=>show('home')).catch(e=>setMessage('authMsg',friendlyError(e),false))}
-async function addProduct(){if(!currentUser){setMessage('publishMsg','Primero inicia sesión o crea una cuenta.',false);show('account');return}if(!db||!storage){setMessage('publishMsg','Firebase Storage o Firestore no está disponible. Activa Storage en tu proyecto Firebase.',false);return}const title=$('title').value.trim(),cat=$('category').value,price=Number($('price').value),file=$('photo').files[0];if(!title||!Number.isFinite(price)||price<=0||!file){setMessage('publishMsg','Escribe el nombre, el precio y selecciona una foto.',false);return}if(!file.type.startsWith('image/')||file.size>8*1024*1024){setMessage('publishMsg','Elige una imagen de menos de 8 MB.',false);return}$('publish').disabled=true;setMessage('publishMsg','Subiendo foto y publicando artículo…',true);try{const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');const path='productPhotos/'+currentUser.uid+'/'+Date.now()+'_'+safeName;const ref=storage.ref().child(path);await ref.put(file);const photoUrl=await ref.getDownloadURL();await db.collection('products').add({title,cat,price,photoUrl,photoPath:path,owner:currentUser.uid,ownerEmail:currentUser.email||'',createdAt:firebase.firestore.FieldValue.serverTimestamp()});$('productForm').reset();$('photoPreview').classList.add('hidden');$('photoPreview').removeAttribute('src');setMessage('publishMsg','¡Artículo publicado con foto!',true)}catch(e){setMessage('publishMsg',friendlyError(e),false)}finally{$('publish').disabled=false}}
-async function deleteProduct(p){if(!currentUser||p.owner!==currentUser.uid){setMessage('publishMsg','Solo puedes eliminar tus propios artículos.',false);return}if(!confirm('¿Eliminar '+p.title+'?'))return;try{await db.collection('products').doc(p.id).delete();if(p.photoPath)await storage.ref().child(p.photoPath).delete().catch(()=>{});setMessage('publishMsg','Artículo eliminado.',true)}catch(e){setMessage('publishMsg',friendlyError(e),false)}}
-function startProductsListener(){if(!db)return;if(unsubscribeProducts)unsubscribeProducts();unsubscribeProducts=db.collection('products').onSnapshot(s=>{products=s.docs.map(d=>({...d.data(),id:d.id}));drawProducts();drawMyProducts()},e=>{$('productsMsg').textContent='No se pudieron cargar los artículos. Comprueba las reglas de Firestore.';console.error(e)})}
-function startFirebase(){if(!window.firebase){setMessage('authMsg','No se cargó Firebase. Comprueba la conexión a Internet.',false);return}try{if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();storage=firebase.storage();firebaseReady=true;auth.onAuthStateChanged(user=>{currentUser=user||null;isAdmin=!!(user&&user.email&&user.email.toLowerCase()===ADMIN_EMAIL.toLowerCase());$('authBox').classList.toggle('hidden',!!user);$('profile').classList.toggle('hidden',!user);$('userEmail').textContent=user?user.email:'';$('profileMsg').textContent=isAdmin?'Sesión de administrador activa. Tú y los demás usuarios registrados podéis publicar artículos.':'Tu cuenta está activa. Puedes publicar artículos con fotos.';$('guest').classList.toggle('hidden',!!user);$('sellerPanel').classList.toggle('hidden',!user);drawMyProducts();if(user)setMessage('authMsg','',false)});startProductsListener()}catch(e){firebaseReady=false;setMessage('authMsg','Error al iniciar Firebase. Comprueba la configuración del proyecto.',false);console.error(e)}}
-drawCategories();drawProducts();drawCart();startFirebase();
-</script></body></html>
+"use strict";
+
+// Configuración del proyecto MegaBazar proporcionada anteriormente.
+const ADMIN_EMAIL = "carrete7575@gmail.com";
+const firebaseConfig = {
+  apiKey: "AIzaSyDJVKNgig5glr7Pm3cbixrDnlAMdd3VR98",
+  authDomain: "megabazar-d836f.firebaseapp.com",
+  projectId: "megabazar-d836f",
+  storageBucket: "megabazar-d836f.firebasestorage.app",
+  messagingSenderId: "923808682916",
+  appId: "1:923808682916:web:7b8aa4901c00b6f36ca731"
+};
+
+const $ = id => document.getElementById(id);
+let auth = null, db = null, storage = null, user = null, isAdmin = false;
+let products = [], cart = [], chosenPhoto = null, stopProducts = null;
+
+function message(id, text, good=false) {
+  const el=$(id); el.textContent=text; el.className="msg "+(good?"ok":"error");
+}
+function show(page) {
+  ["home","sell","cart","account"].forEach(p => $(p).classList.toggle("hidden",p!==page));
+  if(page==="sell") drawMyProducts();
+  if(page==="cart") drawCart();
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.page)));
+$("search").addEventListener("input",drawProducts);
+
+// Activar la selección de cámara/galería y mostrar una vista previa.
+$("photo").addEventListener("change", function() {
+  const file = this.files && this.files[0];
+  chosenPhoto = file || null;
+  const preview = $("photoPreview");
+  if (!file) {
+    preview.removeAttribute("src"); preview.style.display="none";
+    $("photoMsg").textContent="No has seleccionado ninguna foto.";
+    return;
+  }
+  if (!file.type || !file.type.startsWith("image/")) {
+    chosenPhoto=null; this.value="";
+    preview.style.display="none";
+    $("photoMsg").textContent="Elige un archivo de imagen (JPG, PNG o similar).";
+    return;
+  }
+  if (file.size > 8*1024*1024) {
+    chosenPhoto=null; this.value="";
+    preview.style.display="none";
+    $("photoMsg").textContent="La foto pesa más de 8 MB. Elige una foto más pequeña.";
+    return;
+  }
+  preview.src=URL.createObjectURL(file);
+  preview.style.display="block";
+  $("photoMsg").textContent="Foto seleccionada: "+file.name;
+});
+
+$("loginForm").addEventListener("submit",e=>{e.preventDefault();login();});
+$("register").addEventListener("click",register);
+$("logout").addEventListener("click",()=>auth && auth.signOut());
+$("productForm").addEventListener("submit", async e=>{
+  e.preventDefault();
+  if(!user){message("publishMsg","Primero entra en tu cuenta o crea una cuenta.");show("account");return;}
+  if(!db || !storage){message("publishMsg","Firebase no está configurado correctamente. Comprueba la configuración de Storage.");return;}
+  const title=$("title").value.trim(), cat=$("category").value, price=Number($("price").value);
+  if(!title || !Number.isFinite(price) || price<=0){message("publishMsg","Escribe un nombre y un precio válido.");return;}
+  const button=$("publish"); button.disabled=true;
+  try {
+    let photoUrl="";
+    if(chosenPhoto) {
+      message("publishMsg","Subiendo foto… espera sin cerrar la página.",true);
+      const safeName=chosenPhoto.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+      const path="product-photos/"+user.uid+"/"+Date.now()+"_"+safeName;
+      const ref=storage.ref().child(path);
+      await ref.put(chosenPhoto,{contentType:chosenPhoto.type});
+      photoUrl=await ref.getDownloadURL();
+    }
+    message("publishMsg","Guardando artículo…",true);
+    await db.collection("products").add({
+      title, cat, price, photoUrl, icon:photoUrl || "📦",
+      owner:user.uid, ownerEmail:user.email || "",
+      createdAt:firebase.firestore.FieldValue.serverTimestamp()
+    });
+    $("productForm").reset(); chosenPhoto=null;
+    $("photoPreview").removeAttribute("src"); $("photoPreview").style.display="none";
+    $("photoMsg").textContent="Puedes hacer otra foto o elegir otra imagen.";
+    message("publishMsg","¡Artículo publicado correctamente!",true);
+  } catch(err) {
+    console.error(err);
+    let extra=err.message || "Error desconocido";
+    if(err.code==="storage/unauthorized") extra="Firebase Storage no permite subir fotos. Hay que configurar sus reglas de seguridad.";
+    if(err.code==="storage/unknown" || err.code==="storage/bucket-not-found") extra="No se encuentra Firebase Storage. Comprueba que Storage esté activado y que storageBucket sea correcto.";
+    message("publishMsg","No se pudo publicar: "+extra);
+  } finally {button.disabled=false;}
+});
+
+function login() {
+  if(!auth){message("authMsg","Firebase no se ha iniciado. Abre la página con conexión a Internet.");return;}
+  auth.signInWithEmailAndPassword($("email").value.trim(),$("password").value)
+    .catch(err=>message("authMsg",authError(err)));
+}
+function register() {
+  if(!auth){message("authMsg","Firebase no se ha iniciado. Comprueba la conexión.");return;}
+  const email=$("email").value.trim(), password=$("password").value;
+  if(password.length<6){message("authMsg","La contraseña debe tener al menos 6 caracteres.");return;}
+  auth.createUserWithEmailAndPassword(email,password)
+    .catch(err=>message("authMsg",authError(err)));
+}
+function authError(err) {
+  const map={
+    "auth/invalid-email":"El correo no es válido.",
+    "auth/invalid-credential":"Correo o contraseña incorrectos.",
+    "auth/user-not-found":"No existe una cuenta con ese correo.",
+    "auth/wrong-password":"Contraseña incorrecta.",
+    "auth/email-already-in-use":"Ese correo ya tiene una cuenta.",
+    "auth/operation-not-allowed":"Activa Email/Contraseña en Firebase Authentication.",
+    "auth/network-request-failed":"Comprueba la conexión a Internet."
+  };
+  return map[err.code] || ("Error: "+(err.message||err.code));
+}
+function drawProducts() {
+  const query=$("search").value.trim().toLowerCase(), box=$("products");
+  box.replaceChildren();
+  const shown=products.filter(p=>String(p.title||"").toLowerCase().includes(query));
+  if(!shown.length) $("productsMsg").textContent="Todavía no hay productos publicados que coincidan.";
+  else $("productsMsg").textContent="";
+  shown.forEach(p=>{
+    const card=document.createElement("article");card.className="card";
+    if(p.photoUrl || (typeof p.icon==="string" && /^https:\/\//i.test(p.icon))) {
+      const img=document.createElement("img");img.className="product-photo";img.loading="lazy";img.alt=p.title||"Foto del producto";img.src=p.photoUrl||p.icon;card.appendChild(img);
+    } else {
+      const visual=document.createElement("div");visual.className="product-photo";visual.style.display="grid";visual.style.placeItems="center";visual.style.fontSize="48px";visual.textContent=p.icon||"📦";card.appendChild(visual);
+    }
+    const h=document.createElement("h3");h.textContent=p.title||"Producto";
+    const category=document.createElement("p");category.className="note";category.textContent=p.cat||"Otros";
+    const price=document.createElement("p");price.className="price";price.textContent=(Number(p.price)||0).toFixed(2)+" €";
+    const add=document.createElement("button");add.className="full";add.type="button";add.textContent="Añadir al carrito";
+    add.addEventListener("click",()=>{cart.push(p);drawCart();$("cartCount").textContent=cart.length;add.textContent="Añadido ✓";});
+    card.append(h,category,price,add);
+    if(isAdmin || (user && p.owner===user.uid)){
+      const del=document.createElement("button");del.type="button";del.className="full";del.style.marginTop="8px";del.style.background="#a82d35";del.style.color="white";del.textContent="Eliminar artículo";
+      del.addEventListener("click",()=>deleteProduct(p));card.appendChild(del);
+    }
+    box.appendChild(card);
+  });
+  drawMyProducts();
+}
+function drawMyProducts() {
+  const box=$("myProducts");if(!box)return;box.replaceChildren();
+  if(!user){box.textContent="Inicia sesión para ver tus artículos.";return;}
+  const mine=products.filter(p=>isAdmin || p.owner===user.uid);
+  if(!mine.length){box.textContent="Todavía no has publicado artículos.";return;}
+  mine.forEach(p=>{const row=document.createElement("p");row.textContent=(p.title||"Artículo")+" — "+(Number(p.price)||0).toFixed(2)+" €";box.appendChild(row);});
+}
+function drawCart() {
+  const box=$("cartItems");box.replaceChildren();
+  $("cartCount").textContent=cart.length;
+  if(!cart.length){box.textContent="Tu carrito está vacío.";return;}
+  let total=0;
+  cart.forEach((p,i)=>{
+    total+=Number(p.price)||0;
+    const row=document.createElement("p");row.textContent=(p.title||"Producto")+" — "+(Number(p.price)||0).toFixed(2)+" € ";
+    const remove=document.createElement("button");remove.textContent="Quitar";remove.type="button";remove.addEventListener("click",()=>{cart.splice(i,1);drawCart();});
+    row.appendChild(remove);box.appendChild(row);
+  });
+  const sum=document.createElement("h3");sum.textContent="Total: "+total.toFixed(2)+" €";box.appendChild(sum);
+}
+async function deleteProduct(p) {
+  if(!user || !(isAdmin || p.owner===user.uid))return;
+  if(!confirm("¿Eliminar "+(p.title||"este artículo")+"?"))return;
+  try {
+    await db.collection("products").doc(p.id).delete();
+    if(p.photoPath && storage) await storage.ref().child(p.photoPath).delete().catch(()=>{});
+  } catch(err){alert("No se pudo eliminar: "+err.message);}
+}
+function startFirebase() {
+  try {
+    if(!window.firebase){message("productsMsg","No se pudieron cargar las bibliotecas de Firebase.");return;}
+    if(!firebase.apps.length)firebase.initializeApp(firebaseConfig);
+    auth=firebase.auth();db=firebase.firestore();storage=firebase.storage();
+    auth.onAuthStateChanged(u=>{
+      user=u||null;
+      isAdmin=Boolean(user && user.email && user.email.toLowerCase()===ADMIN_EMAIL.toLowerCase());
+      $("authBox").classList.toggle("hidden",!!user);
+      $("profile").classList.toggle("hidden",!user);
+      $("userEmail").textContent=user?user.email:"";
+      $("roleMsg").textContent=isAdmin?"Tienes la cuenta administradora.":"Puedes publicar artículos con fotos desde Vender.";
+      if(user)message("authMsg","Sesión iniciada correctamente.",true);
+      drawProducts();
+    });
+    if(stopProducts)stopProducts();
+    stopProducts=db.collection("products").onSnapshot(snapshot=>{
+      products=snapshot.docs.map(doc=>({...doc.data(),id:doc.id}));
+      drawProducts();
+    },err=>{
+      console.error(err);
+      $("productsMsg").textContent="No se pueden cargar productos. Comprueba las reglas de Firestore.";
+    });
+  } catch(err) {
+    console.error(err);
+    message("productsMsg","Error de configuración de Firebase: "+err.message);
+  }
+}
+startFirebase();
+</script>
+</body>
+</html>
