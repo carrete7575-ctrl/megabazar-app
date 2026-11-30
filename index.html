@@ -1,119 +1,204 @@
-function sell(){
-  photoData='';
-  app.innerHTML='<h1>Publicar artículo</h1><div class="card"><form id="form">'
-    +'<label>Nombre</label><input id="name" required maxlength="100" placeholder="Ej. Bolso negro">'
-    +'<label>Categoría</label><select id="category"><option>Moda y accesorios</option><option>Electrónica</option><option>Hogar</option><option>Otros</option></select>'
-    +'<label>Precio (€)</label><input id="price" type="number" min="0.01" step="0.01" required placeholder="15.00">'
-    +'<label>Descripción</label><textarea id="desc" placeholder="Estado, talla, color..."></textarea>'
-    +'<div class="card"><strong>Foto del artículo</strong>'
-    +'<div class="actions"><button type="button" id="openCam">📷 Hacer foto</button><button type="button" class="secondary" id="gallery">🖼️ Galería</button></div>'
-    +'<input id="galleryFile" class="hidden" type="file" accept="image/*">'
-    +'<input id="fallbackCam" class="hidden" type="file" accept="image/*" capture="environment">'
-    +'<div id="camBox" class="hidden"><video id="video" autoplay playsinline></video><button type="button" id="snapBtn" style="width:100%;margin-top:8px">📸 Capturar foto</button></div>'
-    +'<img id="preview" class="preview hidden" alt="Vista previa">'
-    +'<p id="photoMsg" class="muted">Sin foto seleccionada.</p></div>'
-    +'<button type="submit" style="width:100%">Publicar artículo</button><p id="msg" class="muted"></p></form></div>';
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#080b2d">
+<link rel="manifest" href="manifest.json">
+<title>MegaBazar</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111318;color:#edf0ff;font:16px Arial,sans-serif;padding-bottom:85px}
+header{background:#080b2d;padding:16px;position:sticky;top:0;z-index:5}
+.brand{font-size:28px;font-weight:bold;margin-bottom:10px}
+main{padding:16px;max-width:850px;margin:auto}
+.card{background:#1d2230;border:1px solid #3a4055;border-radius:16px;padding:16px;margin:14px 0}
+label{display:block;margin:12px 0 6px;font-weight:bold}
+input,select,textarea{width:100%;padding:12px;border:1px solid #555b70;border-radius:10px;background:#292929;color:#fff;font:inherit}
+button{border:0;border-radius:10px;background:#818cff;color:#080b2d;font-weight:bold;font-size:15px;padding:12px;cursor:pointer;width:100%;margin-top:8px}
+.secondary{background:#414451;color:#fff}
+.danger{background:#a83240;color:#fff}
+.actions{display:flex;gap:8px}
+.bottom{position:fixed;bottom:0;left:0;right:0;background:#202127;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px;z-index:10}
+.bottom button{background:#41424d;color:#fff;margin:0;padding:10px 2px}
+.bottom button.active{background:#818cff;color:#080b2d}
+.muted{color:#b9bfd4;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.product{background:#1d2230;border:1px solid #3a4055;border-radius:14px;overflow:hidden}
+.product img{width:100%;height:150px;object-fit:cover;background:#292e40}
+.info{padding:10px}
+.price{font-weight:bold;font-size:18px;margin:6px 0}
+.hidden{display:none!important}
+.preview,video{width:100%;max-height:260px;margin-top:10px;border-radius:10px;background:#000;object-fit:cover}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #3a4055}
+.badge{background:#a83240;color:#fff;font-size:12px;padding:2px 6px;border-radius:6px}
+</style>
+</head>
+<body>
+<header><div class="brand">🛍️ MegaBazar</div><input id="search" type="search" placeholder="¿Qué estás buscando?"></header>
+<main id="app"><h1>MegaBazar</h1><p>Cargando...</p></main>
+<nav class="bottom">
+  <button id="nav-home" class="active">Inicio</button>
+  <button id="nav-sell">Vender</button>
+  <button id="nav-cart">Carrito <span id="cnt">0</span></button>
+  <button id="nav-account">Cuenta</button>
+</nav>
+<script>
+(function(){
+var ADMIN='carrete7575@gmail.com',PK='mb_p',UK='mb_u',CK='mb_c',page='home',q='',photo='',stream=null,app=document.getElementById('app');
 
-  var g=document.getElementById('galleryFile'),fb=document.getElementById('fallbackCam'),camBox=document.getElementById('camBox'),video=document.getElementById('video'),preview=document.getElementById('preview'),photoMsg=document.getElementById('photoMsg');
+function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function getList(k){try{var v=JSON.parse(localStorage.getItem(k));return Array.isArray(v)?v:new Array()}catch(e){return new Array()}}
+function getUser(){try{return JSON.parse(localStorage.getItem(UK))}catch(e){return null}}
+function isAdmin(){var u=getUser();return u&&String(u.email).toLowerCase()===ADMIN}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){alert('Memoria llena');return false}}
+function eur(n){return Number(n||0).toFixed(2)+' €'}
+function stopCam(){if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}}
 
-  document.getElementById('gallery').onclick=function(){stopCamera();camBox.classList.add('hidden');g.click()};
-  document.getElementById('openCam').onclick=function(){
-    if(navigator.mediaDevices && navigator.mediaDevices.getUserMedia){
-      navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false})
-      .then(function(s){stream=s;video.srcObject=s;camBox.classList.remove('hidden');preview.classList.add('hidden');photoMsg.textContent='Apunta y captura.'})
-      .catch(function(){fb.click()});
-    }else{fb.click()}
-  };
+function go(p){
+  stopCam();page=p;
+  document.getElementById('nav-home').className=(p==='home'?'active':'');
+  document.getElementById('nav-sell').className=(p==='sell'?'active':'');
+  document.getElementById('nav-cart').className=(p==='cart'?'active':'');
+  document.getElementById('nav-account').className=(p==='account'?'active':'');
+  render();
+}
 
-  document.getElementById('snapBtn').onclick=function(){
-    if(!video.videoWidth)return;
-    var scale=Math.min(1,800/Math.max(video.videoWidth,video.videoHeight)),cv=document.createElement('canvas');
-    cv.width=Math.round(video.videoWidth*scale);cv.height=Math.round(video.videoHeight*scale);
-    cv.getContext('2d').drawImage(video,0,0,cv.width,cv.height);
-    photoData=cv.toDataURL('image/jpeg',0.72);stopCamera();camBox.classList.add('hidden');
-    preview.src=photoData;preview.classList.remove('hidden');photoMsg.textContent='Foto lista.';
-  };
+document.getElementById('nav-home').onclick=function(){go('home')};
+document.getElementById('nav-sell').onclick=function(){go('sell')};
+document.getElementById('nav-cart').onclick=function(){go('cart')};
+document.getElementById('nav-account').onclick=function(){go('account')};
+document.getElementById('search').oninput=function(e){q=e.target.value.toLowerCase();if(page!=='home')go('home');else render()};
 
-  function processFile(file){
-    if(!file||!file.type.startsWith('image/'))return;
-    var r=new FileReader();
-    r.onload=function(){
-      var im=new Image();
-      im.onload=function(){
-        var scale=Math.min(1,800/Math.max(im.width,im.height)),cv=document.createElement('canvas');
-        cv.width=Math.round(im.width*scale);cv.height=Math.round(im.height*scale);
-        cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
-        photoData=cv.toDataURL('image/jpeg',0.72);preview.src=photoData;preview.classList.remove('hidden');photoMsg.textContent='Foto cargada.';
-      };im.src=r.result;
-    };r.readAsDataURL(file);
+function render(){
+  var c=getList(CK),tq=0;c.forEach(function(x){tq+=Number(x.qty||1)});
+  document.getElementById('cnt').textContent=tq;
+  if(page==='home')home();
+  else if(page==='sell')sell();
+  else if(page==='cart')cart();
+  else if(page==='account')account();
+  else if(page==='privacy')privacy();
+  else if(page==='admin')admin();
+}
+
+function home(){
+  var list=getList(PK).filter(function(p){return(p.name+' '+p.cat+' '+(p.desc||'')).toLowerCase().indexOf(q)>=0});
+  var h='<h2>Artículos</h2>';
+  if(!list.length){
+    h+='<div class="card"><p class="muted">No hay artículos todavía.</p><button id="bSell">Publicar el primero</button></div>';
+  }else{
+    h+='<div class="grid">';
+    list.forEach(function(p){
+      h+='<div class="product"><img src="'+p.img+'"><div class="info"><b>'+esc(p.name)+'</b><div class="muted">'+esc(p.cat)+'</div><div class="price">'+eur(p.price)+'</div><button class="btn-add" data-id="'+p.id+'">Añadir</button><button class="secondary btn-rep" data-id="'+p.id+'">🚩 Reportar</button></div></div>';
+    });
+    h+='</div>';
   }
-  g.onchange=function(){processFile(g.files[0])};fb.onchange=function(){processFile(fb.files[0])};
-
-  document.getElementById('form').onsubmit=function(e){
+  app.innerHTML=h;
+  if(document.getElementById('bSell'))document.getElementById('bSell').onclick=function(){go('sell')};
+  document.querySelectorAll('.btn-add').forEach(function(b){
+    b.onclick=function(){
+      var id=b.getAttribute('data-id'),p=getList(PK).find(function(x){return x.id===id});
+      if(!p)return;
+      var c=getList(CK),it=c.find(function(x){return x.id===p.id});
+      if(it)it.qty++;else c.push({id:p.id,name:p.name,price:p.price,qty:1});
+      save(CK,c);render();alert('Añadido al carrito');
+    };
+  });
+  document.querySelectorAll('.btn-rep').forEach(function(b){
+    b.onclick=function(){
+      var id=b.getAttribute('data-id'),l=getList(PK);
+      l.forEach(function(x){if(x.id===id)x.reported=true});
+      save(PK,l);alert('Artículo reportado. El administrador lo revisará.');
+    };
+  });
+}
+function sell(){
+  photo='';
+  app.innerHTML='<h2>Publicar artículo</h2><div class="card"><form id="f"><label>Nombre del artículo</label><input id="n" required><label>Categoría</label><select id="c"><option>Moda</option><option>Electrónica</option><option>Hogar</option><option>Deportes</option><option>Otros</option></select><label>Precio (€)</label><input id="pr" type="number" step="0.01" min="0.01" required><label>Descripción</label><textarea id="ds" placeholder="Estado, talla, detalles..."></textarea><div class="actions"><button type="button" id="cam">📷 Hacer foto</button><button type="button" class="secondary" id="gal">🖼️ Galería</button></div><input id="fGal" class="hidden" type="file" accept="image/*"><input id="fCam" class="hidden" type="file" accept="image/*" capture="environment"><div id="box" class="hidden"><video id="vid" autoplay playsinline></video><button type="button" id="snap">📸 Capturar foto</button></div><img id="prev" class="preview hidden"><p id="pMsg" class="muted">Sin foto seleccionada</p><button type="submit">Publicar artículo</button></form></div>';
+  var fg=document.getElementById('fGal'),fc=document.getElementById('fCam'),box=document.getElementById('box'),vid=document.getElementById('vid'),prev=document.getElementById('prev'),msg=document.getElementById('pMsg');
+  document.getElementById('gal').onclick=function(){stopCam();box.classList.add('hidden');fg.click()};
+  document.getElementById('cam').onclick=function(){
+    if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
+      navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(function(s){stream=s;vid.srcObject=s;box.classList.remove('hidden');prev.classList.add('hidden');msg.textContent='Enfoca el artículo y captura.'}).catch(function(){fc.click()});
+    }else fc.click();
+  };
+  document.getElementById('snap').onclick=function(){
+    if(!vid.videoWidth)return;
+    var cv=document.createElement('canvas');cv.width=600;cv.height=Math.round(600*(vid.videoHeight/vid.videoWidth));
+    cv.getContext('2d').drawImage(vid,0,0,cv.width,cv.height);photo=cv.toDataURL('image/jpeg',0.7);
+    stopCam();box.classList.add('hidden');prev.src=photo;prev.classList.remove('hidden');msg.textContent='Foto lista';
+  };
+  function loadImg(file){
+    if(!file)return;var r=new FileReader();
+    r.onload=function(){var im=new Image();im.onload=function(){var cv=document.createElement('canvas');cv.width=600;cv.height=Math.round(600*(im.height/im.width));cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);photo=cv.toDataURL('image/jpeg',0.7);prev.src=photo;prev.classList.remove('hidden');msg.textContent='Foto lista'};im.src=r.result};
+    r.readAsDataURL(file);
+  }
+  fg.onchange=function(){loadImg(fg.files.item(0))};
+  fc.onchange=function(){loadImg(fc.files.item(0))};
+  document.getElementById('f').onsubmit=function(e){
     e.preventDefault();
-    if(!user()){document.getElementById('msg').textContent='Inicia sesión en Cuenta primero.';return}
-    if(!photoData){document.getElementById('msg').textContent='Añade una foto antes de publicar.';return}
-    var list=products();
-    list.unshift({id:String(Date.now()),name:document.getElementById('name').value.trim(),category:document.getElementById('category').value,price:parseFloat(document.getElementById('price').value),description:document.getElementById('desc').value.trim(),image:photoData,seller:user().email});
-    if(save(PK,list)){alert('¡Artículo publicado!');window.go('home')}
+    var u=getUser();
+    if(!u)return alert('Inicia sesión en Cuenta primero');
+    if(!photo)return alert('Haz o selecciona una foto antes de publicar');
+    var l=getList(PK);
+    l.unshift({id:String(Date.now()),name:document.getElementById('n').value,cat:document.getElementById('c').value,price:parseFloat(document.getElementById('pr').value),desc:document.getElementById('ds').value,img:photo,seller:u.email,reported:false});
+    if(save(PK,l)){alert('¡Artículo publicado!');go('home')}
   };
 }
 
-function cartPage(){
-  var c=cart(),html='<h1>Tu Carrito</h1>';
-  if(!c.length){html+='<div class="card">El carrito está vacío.</div>'}
+function cart(){
+  var c=getList(CK),h='<h2>Carrito</h2><div class="card">';
+  if(!c.length)h+='<p class="muted">El carrito está vacío</p></div>';
   else{
-    var total=0;html+='<div class="card">';
-    c.forEach(function(item,idx){total+=item.price*item.qty;html+='<div class="row"><div><strong>'+esc(item.name)+'</strong><br><span class="muted">'+item.qty+' x '+money(item.price)+'</span></div><button class="danger small-btn" data-del="'+idx+'">Quitar</button></div>'});
-    html+='<h2>Total: '+money(total)+'</h2><button id="checkout" style="width:100%">Confirmar pedido</button></div>';
+    var tot=0;
+    c.forEach(function(x,i){tot+=x.price*x.qty;h+='<div class="row"><span>'+esc(x.name)+' (x'+x.qty+')</span><button class="danger btn-del" style="width:auto;margin:0;padding:6px 12px" data-i="'+i+'">Quitar</button></div>'});
+    h+='<h3>Total: '+eur(tot)+'</h3><button id="buy">Confirmar pedido</button></div>';
   }
-  app.innerHTML=html;
-  document.querySelectorAll('[data-del]').forEach(function(b){b.onclick=function(){var c=cart();c.splice(Number(b.getAttribute('data-del')),1);save(CK,c);render()}});
-  var chk=document.getElementById('checkout');if(chk)chk.onclick=function(){save(CK,[]);alert('¡Pedido confirmado!');render()};
+  app.innerHTML=h;
+  document.querySelectorAll('.btn-del').forEach(function(b){b.onclick=function(){var c=getList(CK);c.splice(Number(b.getAttribute('data-i')),1);save(CK,c);render()}});
+  if(document.getElementById('buy'))document.getElementById('buy').onclick=function(){save(CK,new Array());alert('¡Pedido realizado!');render()};
 }
 
 function account(){
-  var u=user();
+  var u=getUser(),h='<h2>Cuenta</h2><div class="card">';
   if(!u){
-    app.innerHTML='<h1>Cuenta</h1><div class="card"><p class="muted">Inicia sesión para publicar.</p><form id="loginForm">'
-      +'<label>Tu nombre</label><input id="uName" required>'
-      +'<label>Correo</label><input id="uEmail" type="email" required>'
-      +'<label style="font-weight:normal;font-size:14px;display:flex;gap:8px;align-items:center"><input type="checkbox" required style="width:20px;min-height:20px"> Acepto la Política de Privacidad.</label>'
-      +'<button type="submit" style="width:100%;margin-top:12px">Entrar</button></form>'
-      +'<button id="viewPrivacy" class="secondary" style="width:100%;margin-top:12px">Política de Privacidad</button></div>';
-    document.getElementById('loginForm').onsubmit=function(e){e.preventDefault();save(UK,{name:document.getElementById('uName').value.trim(),email:document.getElementById('uEmail').value.trim()});render()};
+    h+='<form id="lf"><label>Nombre</label><input id="un" required><label>Email</label><input id="ue" type="email" required><label style="font-weight:normal;font-size:14px"><input type="checkbox" required style="width:auto;margin-right:6px">Acepto la Política de Privacidad</label><button type="submit">Entrar</button></form>';
   }else{
-    var html='<h1>Mi Cuenta</h1><div class="card"><p><strong>Nombre:</strong> '+esc(u.name)+'</p><p><strong>Email:</strong> '+esc(u.email)+'</p>';
-    if(isAdmin())html+='<button id="goAdmin" style="width:100%;margin-bottom:10px">Panel Admin</button>';
-    html+='<button id="viewPrivacy" class="secondary" style="width:100%;margin-bottom:10px">Política de Privacidad</button>'
-      +'<button id="logout" class="secondary" style="width:100%;margin-bottom:10px">Cerrar sesión</button>'
-      +'<button id="deleteAccount" class="danger" style="width:100%">Eliminar cuenta y datos</button></div>';
-    app.innerHTML=html;
-    if(isAdmin())document.getElementById('goAdmin').onclick=function(){window.go('admin')};
-    document.getElementById('logout').onclick=function(){localStorage.removeItem(UK);render()};
-    document.getElementById('deleteAccount').onclick=function(){
-      if(confirm('¿Borrar tu cuenta y artículos?')){
-        save(PK,products().filter(function(p){return p.seller!==u.email}));
-        localStorage.removeItem(UK);localStorage.removeItem(CK);alert('Datos eliminados.');render();
-      }
-    };
+    h+='<p><b>'+esc(u.name)+'</b><br><span class="muted">'+esc(u.email)+'</span></p>';
+    if(isAdmin())h+='<button id="bAdm">🛡️ Panel de Administrador</button>';
+    h+='<button id="bOut" class="secondary">Cerrar sesión</button><button id="bDel" class="danger">Eliminar mi cuenta y datos</button>';
   }
-  document.getElementById('viewPrivacy').onclick=function(){window.go('privacy')};
+  h+='<button id="bPriv" class="secondary">Política de Privacidad</button></div>';
+  app.innerHTML=h;
+  if(document.getElementById('lf'))document.getElementById('lf').onsubmit=function(e){e.preventDefault();save(UK,{name:document.getElementById('un').value,email:document.getElementById('ue').value});render()};
+  if(document.getElementById('bAdm'))document.getElementById('bAdm').onclick=function(){go('admin')};
+  if(document.getElementById('bOut'))document.getElementById('bOut').onclick=function(){localStorage.removeItem(UK);render()};
+  if(document.getElementById('bDel'))document.getElementById('bDel').onclick=function(){
+    if(confirm('¿Seguro que deseas eliminar tu cuenta y todos tus artículos?')){
+      save(PK,getList(PK).filter(function(p){return p.seller!==u.email}));
+      localStorage.removeItem(UK);localStorage.removeItem(CK);alert('Cuenta y datos eliminados.');render();
+    }
+  };
+  document.getElementById('bPriv').onclick=function(){go('privacy')};
 }
 
-function privacyPage(){
-  app.innerHTML='<h1>Política de Privacidad</h1><div class="card muted">'
-    +'<p>MegaBazar recopila nombre, correo y fotos de artículos publicados. Puedes borrar tu cuenta y datos en Cuenta > Eliminar cuenta y datos. Contacto: '+ADMIN_EMAIL+'</p>'
-    +'<button id="backAcc" style="width:100%;margin-top:12px">Volver</button></div>';
-  document.getElementById('backAcc').onclick=function(){window.go('account')};
+function privacy(){
+  app.innerHTML='<h2>Política de Privacidad</h2><div class="card"><p class="muted">MegaBazar recopila nombre, correo y fotos de artículos publicados. La cámara se usa solo al pulsar Hacer foto. Puedes borrar tu cuenta y datos en Cuenta &gt; Eliminar mi cuenta y datos. Contacto: '+ADMIN+'</p><button id="bBack">Volver</button></div>';
+  document.getElementById('bBack').onclick=function(){go('account')};
 }
 
-function adminPage(){
-  if(!isAdmin()){window.go('account');return}
-  var list=products(),html='<h1>Administración</h1><div class="card"><p class="muted">Artículos: '+list.length+'</p>';
-  list.forEach(function(p,idx){html+='<div class="row"><div><strong>'+esc(p.name)+'</strong> ('+money(p.price)+')<br><span class="muted">'+esc(p.seller)+'</span></div><button class="danger small-btn" data-rm="'+idx+'">Borrar</button></div>'});
-  html+='</div>';app.innerHTML=html;
-  document.querySelectorAll('[data-rm]').forEach(function(b){b.onclick=function(){var list=products();list.splice(Number(b.getAttribute('data-rm')),1);save(PK,list);render()}});
+function admin(){
+  if(!isAdmin()){go('account');return}
+  var l=getList(PK),repCount=l.filter(function(x){return x.reported}).length;
+  var h='<h2>Panel de Administrador</h2><div class="card"><p><b>Total artículos:</b> '+l.length+' | <b>Reportados:</b> '+repCount+'</p><button id="bClearAll" class="danger">Vaciar toda la tienda</button></div><div class="card">';
+  if(!l.length)h+='<p class="muted">No hay artículos publicados.</p>';
+  l.forEach(function(p,i){
+    h+='<div class="row"><div><b>'+esc(p.name)+'</b> ('+eur(p.price)+') '+(p.reported?'<span class="badge">REPORTADO</span>':'')+'<br><span class="muted">Vendedor: '+esc(p.seller)+'</span></div><div style="display:flex;gap:4px">'+(p.reported?'<button class="secondary btn-ok" style="width:auto;margin:0;padding:6px 10px" data-i="'+i+'">Aprobar</button>':'')+'<button class="danger btn-rm" style="width:auto;margin:0;padding:6px 10px" data-i="'+i+'">Borrar</button></div></div>';
+  });
+  app.innerHTML=h+'</div>';
+  document.getElementById('bClearAll').onclick=function(){if(confirm('¿Borrar TODOS los artículos de la tienda?')){save(PK,new Array());render()}};
+  document.querySelectorAll('.btn-rm').forEach(function(b){b.onclick=function(){var l=getList(PK);l.splice(Number(b.getAttribute('data-i')),1);save(PK,l);render()}});
+  document.querySelectorAll('.btn-ok').forEach(function(b){b.onclick=function(){var l=getList(PK);l[Number(b.getAttribute('data-i'))].reported=false;save(PK,l);render()}});
 }
 
 render();
