@@ -13,7 +13,7 @@ header{background:#080b2d;padding:16px;position:sticky;top:0;z-index:5}
 .brand{font-size:28px;font-weight:bold;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
 main{padding:16px;max-width:850px;margin:auto}
 .card{background:#1d2230;border:1px solid #3a4055;border-radius:16px;padding:16px;margin:14px 0}
-.admin-card{background:linear-gradient(145deg,#252218,#1d2230);border:1px solid #d48817;border-radius:16px;padding:16px;margin:14px 0}
+.admin-card{background:#252218;border:1px solid #d48817;border-radius:16px;padding:16px;margin:14px 0}
 .banner{background:#2d3561;border:1px solid #818cff;padding:12px;border-radius:12px;margin-bottom:14px;font-size:14px}
 label{display:block;margin:12px 0 6px;font-weight:bold}
 input,select,textarea{width:100%;padding:12px;border:1px solid #555b70;border-radius:10px;background:#292929;color:#fff;font:inherit}
@@ -100,7 +100,6 @@ function render(){
   else if(page==='privacy')privacy();
   else if(page==='admin')admin();
 }
-
 function home(){
   var note=localStorage.getItem(NK)||'';
   var list=getList(PK).filter(function(p){return(p.name+' '+p.cat+' '+(p.desc||'')).toLowerCase().indexOf(q)>=0});
@@ -149,12 +148,26 @@ function sell(){
     if(!vid.videoWidth)return;
     var cv=document.createElement('canvas');cv.width=600;cv.height=Math.round(600*(vid.videoHeight/vid.videoWidth));
     cv.getContext('2d').drawImage(vid,0,0,cv.width,cv.height);photo=cv.toDataURL('image/jpeg',0.7);
-
----
-
-### 📋 Paso 2: Copia y pega esta SEGUNDA PARTE justo debajo de la primera
-
-```javascript
+    stopCam();box.classList.add('hidden');prev.src=photo;prev.classList.remove('hidden');msg.textContent='Foto lista';
+  };
+  function loadImg(file){
+    if(!file)return;var r=new FileReader();
+    r.onload=function(){var im=new Image();im.onload=function(){var cv=document.createElement('canvas');cv.width=600;cv.height=Math.round(600*(im.height/im.width));cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);photo=cv.toDataURL('image/jpeg',0.7);prev.src=photo;prev.classList.remove('hidden');msg.textContent='Foto lista'};im.src=r.result};
+    r.readAsDataURL(file);
+  }
+  fg.onchange=function(){loadImg(fg.files.item(0))};
+  fc.onchange=function(){loadImg(fc.files.item(0))};
+  document.getElementById('f').onsubmit=function(e){
+    e.preventDefault();
+    var u=getUser();
+    if(!u)return alert('Inicia sesión en Cuenta primero');
+    if(isBanned(u.email))return alert('Tu cuenta está bloqueada por el administrador.');
+    if(!photo)return alert('Haz o selecciona una foto antes de publicar');
+    var l=getList(PK);
+    l.unshift({id:String(Date.now()),name:document.getElementById('n').value,cat:document.getElementById('c').value,price:parseFloat(document.getElementById('pr').value),desc:document.getElementById('ds').value,img:photo,seller:u.email,reported:false,featured:false});
+    if(save(PK,l)){alert('¡Artículo publicado!');go('home')}
+  };
+}
 function cart(){
   var c=getList(CK),h='<h2>Carrito</h2><div class="card">';
   if(!c.length)h+='<p class="muted">El carrito está vacío</p></div>';
@@ -260,14 +273,27 @@ function admin(){
     var b=getList(BK);if(b.indexOf(m)<0)b.push(m);save(BK,b);render();
   };
   document.querySelectorAll('.btn-unban').forEach(function(b){b.onclick=function(){var list=getList(BK);list.splice(Number(b.getAttribute('data-bi')),1);save(BK,list);render()}});
-  document.querySelectorAll('.btn-feat').forEach(function(b){b.onclick=function(){var list=getList(PK),idx=Number(b.getAttribute('data-i'));list[idx].featured=!list[idx].featured;save(PK,list);render()}});
-  document.querySelectorAll('.btn-edit').forEach(function(b){b.onclick=function(){
-    var list=getList(PK),idx=Number(b.getAttribute('data-i')),item=list[idx];
-    var nn=prompt('Nuevo nombre:',item.name);if(nn===null)return;
-    var np=prompt('Nuevo precio (€):',item.price);if(np===null)return;
-    item.name=nn.trim()||item.name;item.price=parseFloat(np)||item.price;save(PK,list);render();
+  document.querySelectorAll('.btn-feat').forEach(function(b){b.onclick=function(){
+    var list=getList(PK),idx=Number(b.getAttribute('data-i'));
+    list.forEach(function(item,k){if(k===idx)item.featured=!item.featured});
+    save(PK,list);render();
   }});
-  document.querySelectorAll('.btn-ok').forEach(function(b){b.onclick=function(){var list=getList(PK);list[Number(b.getAttribute('data-i'))].reported=false;save(PK,list);render()}});
+  document.querySelectorAll('.btn-edit').forEach(function(b){b.onclick=function(){
+    var list=getList(PK),idx=Number(b.getAttribute('data-i'));
+    list.forEach(function(item,k){
+      if(k===idx){
+        var nn=prompt('Nuevo nombre:',item.name);if(nn===null)return;
+        var np=prompt('Nuevo precio (€):',item.price);if(np===null)return;
+        item.name=nn.trim()||item.name;item.price=parseFloat(np)||item.price;
+      }
+    });
+    save(PK,list);render();
+  }});
+  document.querySelectorAll('.btn-ok').forEach(function(b){b.onclick=function(){
+    var list=getList(PK),idx=Number(b.getAttribute('data-i'));
+    list.forEach(function(item,k){if(k===idx)item.reported=false});
+    save(PK,list);render();
+  }});
   document.querySelectorAll('.btn-rm').forEach(function(b){b.onclick=function(){var list=getList(PK);list.splice(Number(b.getAttribute('data-i')),1);save(PK,list);render()}});
   document.getElementById('bClearAll').onclick=function(){if(confirm('¿Borrar TODOS los artículos de la tienda?')){save(PK,new Array());render()}};
 }
