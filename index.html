@@ -6,152 +6,72 @@
 <meta name="theme-color" content="#080b2d">
 <title>MegaBazar</title>
 <style>
-:root{--navy:#080b2d;--bg:#111318;--panel:#1d2230;--text:#edf0ff;--muted:#b9bfd4;--accent:#818cff;--line:#3a4055;--danger:#ff7777}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:16px Arial,sans-serif;padding-bottom:92px}
-header{background:var(--navy);padding:20px 16px 24px;position:sticky;top:0;z-index:5}
-.brand{font-size:clamp(28px,7vw,42px);font-weight:800;display:flex;align-items:center;gap:10px;margin-bottom:18px}
-.search{width:100%;font-size:18px}
-main{max-width:900px;margin:auto;padding:20px 14px}
-h1{font-size:30px;margin:12px 0 22px}
-h2{font-size:22px;margin:8px 0 14px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:18px;margin:14px 0}
-label{display:block;margin:15px 0 8px;font-weight:600}
-input,select,textarea{width:100%;padding:14px;border:1px solid #555b70;border-radius:12px;background:#292929;color:white;font:inherit;min-height:50px}
-textarea{min-height:100px;resize:vertical}
-button,.button{border:0;border-radius:13px;background:var(--accent);color:#080b2d;font-size:17px;font-weight:700;padding:14px 16px;min-height:50px;cursor:pointer}
-button:disabled{opacity:.5}
-.secondary{background:#414451;color:white}
-.danger{background:#9d303b;color:white}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.actions button{flex:1}
-.bottom{position:fixed;bottom:0;left:0;right:0;background:#202127;border-top:1px solid #454650;display:grid;grid-template-columns:repeat(4,1fr);gap:7px;padding:9px 10px calc(9px + env(safe-area-inset-bottom));z-index:10}
-.bottom button{background:#41424d;color:white;padding:10px 4px;font-size:15px;min-height:52px}
-.bottom button.active{background:var(--accent);color:#080b2d}
-.product-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
-.product{border:1px solid var(--line);border-radius:15px;overflow:hidden;background:#1d2230}
-.product img{width:100%;height:170px;object-fit:cover;background:#292929;display:block}
-.product .info{padding:12px}
-.price{font-weight:800;font-size:19px;margin:8px 0}
-.muted{color:var(--muted);line-height:1.5}
-.notice{padding:12px;border-radius:12px;background:#272b3b;color:#e3e7ff;line-height:1.45}
-.filebox{border:1px solid var(--line);border-radius:14px;padding:14px;background:#272d3b;margin-top:14px}
-#photoPreview{display:none;width:100%;max-height:300px;object-fit:contain;border-radius:12px;margin-top:12px;background:#101116}
-.hidden{display:none!important}
-.small{font-size:13px}
-hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+:root{--navy:#080b2d;--bg:#111318;--panel:#1d2230;--text:#edf0ff;--muted:#b9bfd4;--accent:#818cff;--line:#3a4055;--danger:#a83240}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px Arial,sans-serif;padding-bottom:86px}
+header{background:var(--navy);padding:18px 15px 22px;position:sticky;top:0;z-index:5}.brand{font-size:clamp(28px,7vw,42px);font-weight:800;display:flex;align-items:center;gap:10px;margin-bottom:16px}.search{width:100%}
+main{max-width:900px;margin:auto;padding:16px 14px}h1{font-size:29px;margin:12px 0 20px}h2{font-size:22px;margin:12px 0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:17px;margin:13px 0}label{display:block;font-weight:700;margin:14px 0 8px}
+input,select,textarea{width:100%;padding:14px;border:1px solid #555b70;border-radius:12px;background:#292929;color:white;font:inherit;min-height:50px}input[type=file]{font-size:15px}textarea{min-height:95px}
+button{border:0;border-radius:13px;background:var(--accent);color:#080b2d;font-size:16px;font-weight:700;padding:14px;min-height:50px;cursor:pointer}.secondary{background:#414451;color:white}.danger{background:var(--danger);color:white}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.actions button{flex:1}
+.bottom{position:fixed;bottom:0;left:0;right:0;background:#202127;border-top:1px solid #454650;display:grid;grid-template-columns:repeat(4,1fr);gap:7px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:10}.bottom button{background:#41424d;color:white;padding:9px 3px;min-height:51px}.bottom button.active{background:var(--accent);color:#080b2d}
+.product-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}.product{border:1px solid var(--line);border-radius:15px;overflow:hidden;background:var(--panel)}.product img{width:100%;height:165px;object-fit:cover;background:#292929;display:block}.info{padding:11px}.price{font-weight:800;font-size:19px;margin:8px 0}.muted{color:var(--muted);line-height:1.45}.notice{padding:12px;border-radius:12px;background:#292e40;line-height:1.45}.preview{display:none;width:100%;max-height:300px;object-fit:contain;background:#101116;border-radius:12px;margin-top:12px}.hidden{display:none!important}.small{font-size:13px}hr{border:0;border-top:1px solid var(--line);margin:16px 0}
 @media(min-width:650px){header{padding-left:max(20px,calc((100vw - 900px)/2));padding-right:max(20px,calc((100vw - 900px)/2))}}
 </style>
 </head>
 <body>
-<header>
-  <div class="brand"><span aria-hidden="true">🛍️</span><span>MegaBazar</span></div>
-  <input id="search" class="search" type="search" placeholder="¿Qué estás buscando?" aria-label="Buscar productos">
-</header>
+<header><div class="brand"><span>🛍️</span><span>MegaBazar</span></div><input id="search" class="search" type="search" placeholder="¿Qué estás buscando?" aria-label="Buscar productos"></header>
 <main id="app"></main>
-<nav class="bottom" aria-label="Navegación principal">
-  <button data-page="home" class="active">Inicio</button>
-  <button data-page="sell">Vender</button>
-  <button data-page="cart">Carrito <span id="cartCount">0</span></button>
-  <button data-page="account">Cuenta</button>
-</nav>
+<nav class="bottom"><button data-page="home" class="active">Inicio</button><button data-page="sell">Vender</button><button data-page="cart">Carrito <span id="cartCount">0</span></button><button data-page="account">Cuenta</button></nav>
 <script>
 'use strict';
-const ADMIN_EMAIL = 'carrete7575@gmail.com';
-const STORE_KEY = 'megabazar_products_v2';
-const USER_KEY = 'megabazar_user_v2';
-const CART_KEY = 'megabazar_cart_v2';
-let page = 'home', selectedImage = '', searchText = '';
-const app = document.getElementById('app');
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function read(key, fallback){try{return JSON.parse(localStorage.getItem(key)) ?? fallback}catch(e){return fallback}}
-function write(key,val){try{localStorage.setItem(key,JSON.stringify(val));return true}catch(e){alert('No se pudo guardar. Puede que el almacenamiento esté lleno.');return false}}
-function products(){return read(STORE_KEY,[])}
-function user(){return read(USER_KEY,null)}
-function isAdmin(){return !!user() && String(user().email||'').toLowerCase()===ADMIN_EMAIL}
-function cart(){return read(CART_KEY,[])}
+const ADMIN_EMAIL='carrete7575@gmail.com';
+const PRODUCTS='megabazar_products_v3', USER='megabazar_user_v3', CART='megabazar_cart_v3';
+let page='home', searchText='', selectedImage='';
+const app=document.getElementById('app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function read(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
+function write(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){alert('No se pudo guardar. La memoria del navegador puede estar llena. Prueba con una foto más pequeña.');return false}}
+function allProducts(){return read(PRODUCTS,[])}
+function currentUser(){return read(USER,null)}
+function admin(){return !!currentUser()&&String(currentUser().email||'').toLowerCase()===ADMIN_EMAIL}
+function cart(){return read(CART,[])}
 function money(n){return Number(n||0).toLocaleString('es-ES',{style:'currency',currency:'EUR'})}
-function updateCartCount(){document.getElementById('cartCount').textContent=cart().reduce((n,x)=>n+Number(x.qty||1),0)}
+function updateCount(){document.getElementById('cartCount').textContent=cart().reduce((s,x)=>s+Number(x.qty||1),0)}
 function go(p){page=p;document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));render()}
 document.querySelectorAll('.bottom button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
-document.getElementById('search').addEventListener('input',e=>{searchText=e.target.value.trim().toLowerCase();if(page!=='home')page='home';render();document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.page==='home'))});
-function render(){
- updateCartCount();
- if(page==='home') return renderHome();
- if(page==='sell') return renderSell();
- if(page==='cart') return renderCart();
- if(page==='account') return renderAccount();
- if(page==='admin') return renderAdmin();
+document.getElementById('search').addEventListener('input',e=>{searchText=e.target.value.trim().toLowerCase();page='home';document.querySelectorAll('.bottom button').forEach(b=>b.classList.toggle('active',b.dataset.page==='home'));render()});
+function render(){updateCount();({home:home,sell:sell,cart:cartPage,account:account,admin:adminPage}[page]||home)()}
+function home(){const list=allProducts().filter(p=>(p.name+' '+p.category+' '+(p.description||'')).toLowerCase().includes(searchText));app.innerHTML=`<h1>Artículos</h1><p class="muted">Compra y vende en MegaBazar.</p>${list.length?`<div class="product-grid">${list.map(p=>`<article class="product"><img src="${p.image||''}" alt="${esc(p.name)}"><div class="info"><strong>${esc(p.name)}</strong><div class="muted small">${esc(p.category)}</div><div class="price">${money(p.price)}</div><button style="width:100%" onclick="addCart('${p.id}')">Añadir al carrito</button></div></article>`).join('')}</div>`:`<div class="card">${searchText?'No hay artículos que coincidan.':'Todavía no hay artículos publicados.'}<button style="width:100%;margin-top:14px" onclick="go('sell')">Publicar artículo</button></div>`}`}
+function sell(){selectedImage='';app.innerHTML=`<h1>Publicar artículo</h1><div class="card"><p class="muted">Rellena los datos y después elige una foto de la galería o abre la cámara.</p><form id="productForm">
+<label for="pname">Nombre del producto</label><input id="pname" required maxlength="100" placeholder="Ej. Bolso negro">
+<label for="pcat">Categoría</label><select id="pcat"><option>Moda y accesorios</option><option>Electrónica</option><option>Hogar</option><option>Juguetes</option><option>Deportes</option><option>Calzado</option><option>Otros</option></select>
+<label for="pprice">Precio en euros</label><input id="pprice" type="number" min="0.01" step="0.01" required placeholder="Ej. 15.00">
+<label for="pdesc">Descripción</label><textarea id="pdesc" maxlength="1000" placeholder="Estado, talla, color..."></textarea>
+<div class="card"><strong>📷 Foto del artículo</strong><p class="muted small">Elige una opción. Si estás usando un visor de archivos, abre este HTML con Chrome.</p>
+<div class="actions"><button type="button" id="galleryBtn">Elegir de galería</button><button type="button" id="cameraBtn" class="secondary">Hacer foto</button></div>
+<input class="hidden" id="galleryInput" type="file" accept="image/*">
+<input class="hidden" id="cameraInput" type="file" accept="image/*" capture="environment">
+<img id="preview" class="preview" alt="Vista previa de la foto"><p id="photoStatus" class="muted small">Todavía no has seleccionado una foto.</p></div>
+<button style="width:100%;margin-top:14px" type="submit">Publicar artículo</button><p id="sellStatus" class="muted" role="status"></p></form></div>`;
+const gi=document.getElementById('galleryInput'),ci=document.getElementById('cameraInput'),preview=document.getElementById('preview'),photoStatus=document.getElementById('photoStatus');
+document.getElementById('galleryBtn').addEventListener('click',()=>gi.click());
+document.getElementById('cameraBtn').addEventListener('click',()=>ci.click());
+[gi,ci].forEach(input=>input.addEventListener('change',()=>{const file=input.files&&input.files[0];if(file)processPhoto(file)}));
+function processPhoto(file){if(!file.type.startsWith('image/')){alert('Selecciona un archivo de imagen.');return}if(file.size>15*1024*1024){alert('La foto pesa más de 15 MB. Elige otra foto.');return}
+const reader=new FileReader();reader.onerror=()=>alert('El móvil no pudo leer esa foto. Prueba con otra.');reader.onload=()=>{const img=new Image();img.onerror=()=>{alert('No se pudo abrir la imagen.');};img.onload=()=>{try{const max=1000,scale=Math.min(1,max/Math.max(img.width,img.height)),canvas=document.createElement('canvas');canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);selectedImage=canvas.toDataURL('image/jpeg',.72);preview.src=selectedImage;preview.style.display='block';photoStatus.textContent='Foto seleccionada correctamente.'}catch(e){alert('No se pudo preparar la foto. Prueba con otra imagen.')}};img.src=reader.result};reader.readAsDataURL(file)}
+document.getElementById('productForm').addEventListener('submit',e=>{e.preventDefault();if(!currentUser()){document.getElementById('sellStatus').textContent='Ve a Cuenta e inicia sesión primero.';return}if(!selectedImage){document.getElementById('sellStatus').textContent='Primero elige una foto o haz una foto.';return}const name=document.getElementById('pname').value.trim(),price=Number(document.getElementById('pprice').value);if(!name||!Number.isFinite(price)||price<=0){document.getElementById('sellStatus').textContent='Revisa el nombre y el precio.';return}const list=allProducts();list.unshift({id:Date.now().toString(),name,category:document.getElementById('pcat').value,price,description:document.getElementById('pdesc').value.trim(),image:selectedImage,seller:currentUser().email,createdAt:new Date().toISOString()});if(write(PRODUCTS,list)){alert('Artículo guardado en este dispositivo.');go('home')}});
 }
-function renderHome(){
- let list=products().filter(p=>(p.name+' '+p.category+' '+(p.description||'')).toLowerCase().includes(searchText));
- app.innerHTML=`<h1>Artículos</h1><p class="muted">Compra y vende en MegaBazar.</p>${list.length?`<div class="product-grid">${list.map(p=>`<article class="product"><img src="${p.image||''}" alt="${esc(p.name)}"><div class="info"><strong>${esc(p.name)}</strong><div class="muted small">${esc(p.category)}</div><div class="price">${money(p.price)}</div><button style="width:100%" onclick="addToCart('${p.id}')">Añadir al carrito</button></div></article>`).join('')}</div>`:`<div class="card"><p>${searchText?'No hay artículos que coincidan con la búsqueda.':'Todavía no hay artículos publicados.'}</p><button onclick="go('sell')">Publicar un artículo</button></div>`}`;
-}
-function renderSell(){
- app.innerHTML=`<h1>Vender un artículo</h1><div class="card"><p class="muted">Completa los datos y selecciona una foto de la galería o usa la cámara si tu móvil ofrece esa opción.</p>
- <form id="productForm">
- <label for="pname">Nombre del producto</label><input id="pname" required maxlength="100" placeholder="Ej. Bolso negro">
- <label for="pcat">Categoría</label><select id="pcat"><option>Moda y accesorios</option><option>Electrónica</option><option>Hogar</option><option>Juguetes</option><option>Deportes</option><option>Calzado</option><option>Otros</option></select>
- <label for="pprice">Precio en euros</label><input id="pprice" type="number" min="0.01" step="0.01" required placeholder="Ej. 15.00">
- <label for="pdesc">Descripción (opcional)</label><textarea id="pdesc" maxlength="1000" placeholder="Estado, talla, color..."></textarea>
- <div class="filebox"><label for="pimage">📷 Hacer una foto o elegir de la galería</label>
- <input id="pimage" type="file" accept="image/*" capture="environment" required>
- <img id="photoPreview" alt="Vista previa de la foto">
- <p class="muted small">Si al tocar el selector no ocurre nada, abre esta página con Chrome y vuelve a intentarlo.</p></div>
- <button type="submit" style="width:100%;margin-top:16px">Publicar artículo</button>
- <p id="sellMessage" class="muted" role="status"></p></form></div>`;
- const input=document.getElementById('pimage'), preview=document.getElementById('photoPreview');
- input.addEventListener('change',()=>{
-   selectedImage='';
-   const file=input.files&&input.files[0];
-   if(!file){preview.style.display='none';return}
-   if(!file.type.startsWith('image/')){alert('Selecciona una imagen.');input.value='';return}
-   if(file.size>5*1024*1024){alert('La foto pesa más de 5 MB. Elige una foto más pequeña.');input.value='';return}
-   const reader=new FileReader();
-   reader.onload=()=>{selectedImage=String(reader.result);preview.src=selectedImage;preview.style.display='block'};
-   reader.onerror=()=>alert('No se pudo leer la foto. Prueba con otra imagen.');
-   reader.readAsDataURL(file);
- });
- document.getElementById('productForm').addEventListener('submit',e=>{
-   e.preventDefault();
-   const currentUser=user();
-   if(!currentUser){document.getElementById('sellMessage').textContent='Primero entra en Cuenta e inicia sesión con tu correo.';return}
-   if(!selectedImage){document.getElementById('sellMessage').textContent='Selecciona una foto antes de publicar.';return}
-   const list=products();
-   list.unshift({id:Date.now().toString(),name:document.getElementById('pname').value.trim(),category:document.getElementById('pcat').value,price:Number(document.getElementById('pprice').value),description:document.getElementById('pdesc').value.trim(),image:selectedImage,seller:currentUser.email,createdAt:new Date().toISOString()});
-   if(write(STORE_KEY,list)){alert('Artículo guardado en este dispositivo.');selectedImage='';go('home')}
- });
-}
-function renderAccount(){
- const u=user();
- app.innerHTML=`<h1>Mi cuenta</h1>${u?`<div class="card"><p>Sesión iniciada:<br><strong>${esc(u.email)}</strong></p>${isAdmin()?`<p class="notice">Cuenta administradora detectada.</p><button style="width:100%" onclick="go('admin')">Abrir panel de administración</button>`:''}<button class="secondary" style="width:100%;margin-top:12px" onclick="logout()">Cerrar sesión</button></div>`:`<div class="card"><p class="muted">Introduce tu correo para identificar esta sesión en este dispositivo.</p><form id="loginForm"><label for="email">Correo electrónico</label><input id="email" type="email" autocomplete="email" required placeholder="tu@correo.com"><button style="width:100%;margin-top:16px">Continuar</button></form><p class="notice small">Esta versión de demostración no verifica contraseñas ni crea cuentas seguras.</p></div>`}`;
- const form=document.getElementById('loginForm');
- if(form)form.addEventListener('submit',e=>{e.preventDefault();const email=document.getElementById('email').value.trim().toLowerCase();write(USER_KEY,{email});go('account')});
-}
-function logout(){localStorage.removeItem(USER_KEY);go('account')}
-function renderAdmin(){
- if(!isAdmin()){app.innerHTML='<h1>Administración</h1><div class="card"><p>No hay una sesión de administrador reconocida.</p><button onclick="go(&quot;account&quot;)">Ir a Cuenta</button></div>';return}
- const list=products();
- app.innerHTML=`<h1>Panel de administración</h1><div class="card"><p class="notice">Productos guardados en este dispositivo: <strong>${list.length}</strong></p><div class="actions"><button onclick="go('sell')">Publicar artículo</button><button class="secondary" onclick="go('home')">Ver tienda</button></div></div><h2>Gestionar productos</h2>${list.length?list.map(p=>`<div class="card"><div style="display:flex;gap:12px;align-items:flex-start"><img src="${p.image||''}" alt="" style="width:86px;height:86px;object-fit:cover;border-radius:10px"><div style="flex:1"><strong>${esc(p.name)}</strong><p class="muted">${money(p.price)} · ${esc(p.category)}</p><div class="actions"><button class="secondary" onclick="editProduct('${p.id}')">Editar</button><button class="danger" onclick="deleteProduct('${p.id}')">Eliminar</button></div></div></div></div>`).join(''):'<div class="card">Todavía no hay productos para gestionar.</div>'}<p class="notice small">Importante: este panel local no administra datos de otros móviles ni de Firebase.</p>`;
-}
-function addToCart(id){const p=products().find(x=>x.id===id);if(!p)return;const c=cart();const item=c.find(x=>x.id===id);if(item)item.qty++;else c.push({id,qty:1});write(CART_KEY,c);updateCartCount();alert('Artículo añadido al carrito.')}
-function renderCart(){
- const c=cart(), list=products();
- const items=c.map(x=>({...x,product:list.find(p=>p.id===x.id)})).filter(x=>x.product);
- app.innerHTML=`<h1>Carrito</h1>${items.length?`<div class="card">${items.map(x=>`<div style="display:flex;gap:12px;align-items:center;margin:12px 0"><img src="${x.product.image||''}" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:10px"><div style="flex:1"><strong>${esc(x.product.name)}</strong><div>${money(x.product.price)} × ${x.qty}</div></div><button class="danger" onclick="removeCart('${x.id}')">Quitar</button></div>`).join('')}<hr><h2>Total: ${money(items.reduce((s,x)=>s+x.product.price*x.qty,0))}</h2><p class="notice">El pago y el envío online todavía no están conectados en esta versión.</p><button class="secondary" onclick="clearCart()">Vaciar carrito</button></div>`:'<div class="card">Tu carrito está vacío.</div>'}`;
-}
-function removeCart(id){write(CART_KEY,cart().filter(x=>x.id!==id));renderCart()}
-function clearCart(){if(confirm('¿Vaciar el carrito?')){write(CART_KEY,[]);renderCart()}}
-function deleteProduct(id){if(!isAdmin())return alert('Acceso denegado.');if(confirm('¿Eliminar este producto de este dispositivo?')){write(STORE_KEY,products().filter(p=>p.id!==id));renderAdmin()}}
-function editProduct(id){
- if(!isAdmin())return;
- const p=products().find(x=>x.id===id);if(!p)return;
- const name=prompt('Nombre del producto:',p.name);if(name===null)return;
- const price=prompt('Precio en euros:',p.price);if(price===null)return;
- const n=Number(price);if(!name.trim()||!Number.isFinite(n)||n<=0){alert('Nombre o precio no válido.');return}
- write(STORE_KEY,products().map(x=>x.id===id?{...x,name:name.trim(),price:n}:x));renderAdmin();
-}
+function account(){const u=currentUser();app.innerHTML=`<h1>Mi cuenta</h1>${u?`<div class="card"><p>Sesión iniciada:<br><strong>${esc(u.email)}</strong></p>${admin()?`<p class="notice">Cuenta administradora detectada.</p><button style="width:100%" onclick="go('admin')">Abrir panel de administración</button>`:''}<button class="secondary" style="width:100%;margin-top:12px" onclick="logout()">Cerrar sesión</button></div>`:`<div class="card"><p class="muted">Introduce el correo de esta sesión.</p><form id="loginForm"><label for="email">Correo electrónico</label><input id="email" type="email" required autocomplete="email" placeholder="tu@correo.com"><button style="width:100%;margin-top:14px">Continuar</button></form><p class="notice small">Demostración local: no verifica contraseñas y no es un inicio de sesión seguro.</p></div>`};const f=document.getElementById('loginForm');if(f)f.addEventListener('submit',e=>{e.preventDefault();write(USER,{email:document.getElementById('email').value.trim().toLowerCase()});go('account')})}
+function logout(){localStorage.removeItem(USER);go('account')}
+function adminPage(){if(!admin()){app.innerHTML='<h1>Administración</h1><div class="card">Acceso no reconocido.<button onclick="go(\\'account\\')">Ir a Cuenta</button></div>';return}const list=allProducts();app.innerHTML=`<h1>Panel de administración</h1><div class="card"><p class="notice">Productos en este dispositivo: <strong>${list.length}</strong></p><div class="actions"><button onclick="go('sell')">Publicar artículo</button><button class="secondary" onclick="go('home')">Ver tienda</button></div><hr><h2>Herramientas</h2><button class="secondary" style="width:100%" onclick="exportProducts()">Exportar copia de productos</button><button class="danger" style="width:100%;margin-top:10px" onclick="deleteAllProducts()">Eliminar todos los productos</button></div><h2>Gestionar productos</h2>${list.length?list.map(p=>`<div class="card"><div style="display:flex;gap:12px;align-items:flex-start"><img src="${p.image||''}" alt="" style="width:80px;height:80px;object-fit:cover;border-radius:10px"><div style="flex:1"><strong>${esc(p.name)}</strong><p class="muted">${money(p.price)} · ${esc(p.category)}</p><div class="actions"><button class="secondary" onclick="editProduct('${p.id}')">Editar</button><button class="danger" onclick="deleteProduct('${p.id}')">Eliminar</button></div></div></div></div>`).join(''):'<div class="card">No hay productos guardados.</div>'}<p class="notice small">Este panel solo controla los datos de este navegador. No controla productos de otros usuarios ni Firebase. El inicio de sesión de esta demostración no es seguro para una tienda publicada.</p>`}
+function deleteProduct(id){if(!admin())return alert('Acceso denegado');if(confirm('¿Eliminar este artículo de este dispositivo?')){write(PRODUCTS,allProducts().filter(p=>p.id!==id));adminPage()}}
+function editProduct(id){if(!admin())return;const p=allProducts().find(x=>x.id===id);if(!p)return;const name=prompt('Nombre del producto:',p.name);if(name===null)return;const price=prompt('Precio en euros:',p.price);if(price===null)return;const n=Number(price);if(!name.trim()||!Number.isFinite(n)||n<=0)return alert('Nombre o precio no válido');write(PRODUCTS,allProducts().map(x=>x.id===id?{...x,name:name.trim(),price:n}:x));adminPage()}
+function deleteAllProducts(){if(!admin())return;if(confirm('¿Seguro que quieres borrar TODOS los productos guardados en este dispositivo?')){write(PRODUCTS,[]);adminPage()}}
+function exportProducts(){const blob=new Blob([JSON.stringify(allProducts(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='megabazar-productos.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function addCart(id){const p=allProducts().find(x=>x.id===id);if(!p)return;const c=cart(),item=c.find(x=>x.id===id);if(item)item.qty++;else c.push({id,qty:1});write(CART,c);updateCount();alert('Artículo añadido al carrito')}
+function cartPage(){const items=cart().map(x=>({...x,product:allProducts().find(p=>p.id===x.id)})).filter(x=>x.product);app.innerHTML=`<h1>Carrito</h1>${items.length?`<div class="card">${items.map(x=>`<div style="display:flex;gap:10px;align-items:center;margin:12px 0"><img src="${x.product.image||''}" alt="" style="width:68px;height:68px;object-fit:cover;border-radius:8px"><div style="flex:1"><strong>${esc(x.product.name)}</strong><div>${money(x.product.price)} × ${x.qty}</div></div><button class="danger" onclick="removeCart('${x.id}')">Quitar</button></div>`).join('')}<hr><h2>Total: ${money(items.reduce((s,x)=>s+x.product.price*x.qty,0))}</h2><p class="notice">Los pagos y los envíos online no están conectados.</p><button class="secondary" onclick="clearCart()">Vaciar carrito</button></div>`:'<div class="card">Tu carrito está vacío.</div>'}`}
+function removeCart(id){write(CART,cart().filter(x=>x.id!==id));cartPage();updateCount()}
+function clearCart(){if(confirm('¿Vaciar el carrito?')){write(CART,[]);cartPage();updateCount()}}
 render();
 </script>
-</body>
-</html>
+</body></html>
