@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#080b2d">
-<link rel="manifest" href="manifest.json">
 <title>MegaBazar</title>
 <style>
 *{box-sizing:border-box}
@@ -46,7 +45,7 @@ button:disabled{opacity:0.6;cursor:not-allowed}
   <div class="brand"><span>🛍️ MegaBazar</span><span id="roleBadge"></span></div>
   <input id="search" type="search" placeholder="¿Qué estás buscando?">
 </header>
-<main id="app"><h1>MegaBazar</h1><p class="muted">Conectando con la tienda...</p></main>
+<main id="app"><h1>MegaBazar</h1><p id="statusMsg" class="muted">Iniciando aplicación...</p></main>
 <nav class="bottom">
   <button id="nav-home" class="active">Inicio</button>
   <button id="nav-sell">Vender</button>
@@ -54,6 +53,13 @@ button:disabled{opacity:0.6;cursor:not-allowed}
   <button id="nav-account">Cuenta</button>
   <button id="nav-admin" class="hidden adm-tab">👑 Admin</button>
 </nav>
+
+<script>
+window.onerror = function(msg, url, line) {
+  var el = document.getElementById("statusMsg");
+  if (el) el.innerHTML = '<span style="color:#ff6b6b">Error técnico: ' + msg + ' (línea ' + line + ')</span>';
+};
+</script>
 
 <script type="module">
 import { initializeApp } from "https://gstatic.com";
@@ -92,7 +98,7 @@ const isAdmin = () => userData && userData.role === "admin";
 function updateCartBadge() {
   const total = cart.reduce((s, x) => s + Number(x.qty || 1), 0);
   document.getElementById("cnt").textContent = total;
-  localStorage.setItem("mb_cart", JSON.stringify(cart));
+  try { localStorage.setItem("mb_cart", JSON.stringify(cart)); } catch (e) {}
 }
 
 function go(p) {
@@ -133,7 +139,7 @@ async function loadAllData() {
     products = [];
     snap.forEach(d => products.push({ id: d.id, ...d.data() }));
   } catch (e) {
-    console.error("Error cargando artículos:", e);
+    console.warn("Aviso cargando artículos:", e.message);
   }
   render();
 }
@@ -151,7 +157,7 @@ onAuthStateChanged(auth, async user => {
         userData = uSnap.data();
       }
     } catch (e) {
-      console.error("Error perfil usuario:", e);
+      console.warn("Aviso perfil usuario:", e.message);
     }
   }
   updateCartBadge();
@@ -176,33 +182,33 @@ function renderHome() {
   );
   list.sort((a, b) => (b.featured ? 1 : 0) - (a.featured ? 1 : 0));
 
-  let h = (bannerNote ? `<div class="banner">📢 ${esc(bannerNote)}</div>` : "") + `<h2>Artículos</h2>`;
+  let h = (bannerNote ? '<div class="banner">📢 ' + esc(bannerNote) + '</div>' : '') + '<h2>Artículos</h2>';
   if (!list.length) {
-    h += `<div class="card"><p class="muted">No hay artículos disponibles.</p><button id="bSell">Publicar artículo</button></div>`;
+    h += '<div class="card"><p class="muted">No hay artículos disponibles todavía.</p><button id="bSell">Publicar el primero</button></div>';
   } else {
-    h += `<div class="grid">`;
+    h += '<div class="grid">';
     list.forEach(p => {
-      h += `<div class="product">
-        <img src="${esc(p.img)}" alt="${esc(p.name)}">
-        <div class="info">
-          <div>
-            ${p.featured ? '<span class="star">⭐ DESTACADO</span><br>' : ''}
-            <b>${esc(p.name)}</b>
-            <div class="muted">${esc(p.cat)}</div>
-            <div class="price">${eur(p.price)}</div>
-            ${p.desc ? `<div class="muted" style="font-size:12px;margin-bottom:6px">${esc(p.desc)}</div>` : ''}
-          </div>
-          <div>
-            <button class="btn-add" data-id="${p.id}">Añadir</button>
-            <div class="actions">
-              <button class="secondary sm btn-rep" data-id="${p.id}">🚩 Reportar</button>
-              <button class="secondary sm btn-blk" data-uid="${p.sellerId}">🚫 Bloquear</button>
-            </div>
-          </div>
-        </div>
-      </div>`;
+      h += '<div class="product">' +
+        '<img src="' + esc(p.img) + '" alt="' + esc(p.name) + '">' +
+        '<div class="info">' +
+          '<div>' +
+            (p.featured ? '<span class="star">⭐ DESTACADO</span><br>' : '') +
+            '<b>' + esc(p.name) + '</b>' +
+            '<div class="muted">' + esc(p.cat) + '</div>' +
+            '<div class="price">' + eur(p.price) + '</div>' +
+            (p.desc ? '<div class="muted" style="font-size:12px;margin-bottom:6px">' + esc(p.desc) + '</div>' : '') +
+          '</div>' +
+          '<div>' +
+            '<button class="btn-add" data-id="' + p.id + '">Añadir</button>' +
+            '<div class="actions">' +
+              '<button class="secondary sm btn-rep" data-id="' + p.id + '">🚩 Reportar</button>' +
+              '<button class="secondary sm btn-blk" data-uid="' + p.sellerId + '">🚫 Bloquear</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
     });
-    h += `</div>`;
+    h += '</div>';
   }
   app.innerHTML = h;
 
@@ -217,12 +223,3 @@ function renderHome() {
     alert("Añadido al carrito");
   });
 
-  document.querySelectorAll(".btn-rep").forEach(b => b.onclick = async () => {
-    if (!currentUser) return alert("Inicia sesión en Cuenta para reportar.");
-    try {
-      await updateDoc(doc(db, "products", b.dataset.id), { reported: true });
-      alert("Artículo reportado. El administrador lo revisará.");
-    } catch (e) {
-      alert("Error al reportar: " + e.message);
-    }
-  });
