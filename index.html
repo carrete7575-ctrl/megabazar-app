@@ -7,13 +7,14 @@
 <link rel="manifest" href="manifest.json">
 <title>MegaBazar</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#111318;color:#edf0ff;font:16px Arial,sans-serif;padding-bottom:85px}
+.product img{width:100%;height:200px;object-fit:contain;background:#151821;padding:6px}
+ *{box-sizing:border-box}
+body{margin:0;background:#111318;color:#edf0ff;font:16px Arial,sans-serif;padding-bottom:90px}
 header{background:#080b2d;padding:16px;position:sticky;top:0;z-index:5}
-.brand{font-size:28px;font-weight:bold;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+.brand{font-size:26px;font-weight:bold;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
 main{padding:16px;max-width:850px;margin:auto}
 .card{background:#1d2230;border:1px solid #3a4055;border-radius:16px;padding:16px;margin:14px 0}
-.admin-card{background:#252218;border:1px solid #d48817;border-radius:16px;padding:16px;margin:14px 0}
+.admin-card{background:#252218;border:2px solid #d48817;border-radius:16px;padding:16px;margin:14px 0}
 .banner{background:#2d3561;border:1px solid #818cff;padding:12px;border-radius:12px;margin-bottom:14px;font-size:14px}
 label{display:block;margin:12px 0 6px;font-weight:bold}
 input,select,textarea{width:100%;padding:12px;border:1px solid #555b70;border-radius:10px;background:#292929;color:#fff;font:inherit}
@@ -23,18 +24,18 @@ button{border:0;border-radius:10px;background:#818cff;color:#080b2d;font-weight:
 .warn{background:#d48817;color:#000}
 .sm{width:auto;margin:0;padding:6px 10px;font-size:13px}
 .actions{display:flex;gap:8px}
-.bottom{position:fixed;bottom:0;left:0;right:0;background:#202127;display:flex;gap:4px;padding:8px;z-index:10}
+.bottom{position:fixed;bottom:0;left:0;right:0;background:#202127;display:flex;gap:4px;padding:8px;z-index:10;border-top:1px solid #3a4055}
 .bottom button{background:#41424d;color:#fff;margin:0;padding:10px 2px;flex:1;font-size:13px}
 .bottom button.active{background:#818cff;color:#080b2d}
 .bottom button.adm-tab{background:#d48817;color:#000}
 .muted{color:#b9bfd4;font-size:14px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
-.product{background:#1d2230;border:1px solid #3a4055;border-radius:14px;overflow:hidden}
-.product img{width:100%;height:150px;object-fit:cover;background:#292e40}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px}
+.product{background:#1d2230;border:1px solid #3a4055;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between}
+.product img{width:100%;height:200px;object-fit:contain;background:#151821;padding:6px}
 .info{padding:10px}
 .price{font-weight:bold;font-size:18px;margin:6px 0}
 .hidden{display:none!important}
-.preview,video{width:100%;max-height:260px;margin-top:10px;border-radius:10px;background:#000;object-fit:cover}
+.preview,video{width:100%;max-height:280px;margin-top:10px;border-radius:10px;background:#000;object-fit:contain}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #3a4055;flex-wrap:wrap}
 .badge{background:#a83240;color:#fff;font-size:11px;padding:2px 6px;border-radius:6px}
 .star{background:#d48817;color:#000;font-size:11px;padding:2px 6px;border-radius:6px;font-weight:bold}
@@ -58,12 +59,24 @@ var ADMIN='carrete7575@gmail.com',ADMIN_PASS='MegaAdmin2026',PK='mb_p',UK='mb_u'
 function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
 function getList(k){try{var v=JSON.parse(localStorage.getItem(k));return Array.isArray(v)?v:new Array()}catch(e){return new Array()}}
 function getUser(){try{return JSON.parse(localStorage.getItem(UK))}catch(e){return null}}
-function isAdmin(){var u=getUser();return u&&String(u.email).toLowerCase()===ADMIN}
-function isBanned(em){return getList(BK).indexOf(String(em||'').toLowerCase())>=0}
+function isAdmin(){var u=getUser();return u&&String(u.email||'').trim().toLowerCase()===ADMIN}
+function isBanned(em){return getList(BK).indexOf(String(em||'').trim().toLowerCase())>=0}
 function getFee(){var f=Number(localStorage.getItem(FK));return f>0?f:10}
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){alert('Memoria llena');return false}}
 function eur(n){return Number(n||0).toFixed(2)+' €'}
 function stopCam(){if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}}
+
+function updateAdminUI(){
+  var admBtn=document.getElementById('nav-admin');
+  var badge=document.getElementById('roleBadge');
+  if(isAdmin()){
+    admBtn.classList.remove('hidden');
+    badge.innerHTML='<span class="star">👑 ADMIN</span>';
+  }else{
+    admBtn.classList.add('hidden');
+    badge.innerHTML='';
+  }
+}
 
 function go(p){
   stopCam();page=p;
@@ -71,15 +84,7 @@ function go(p){
   document.getElementById('nav-sell').className=(p==='sell'?'active':'');
   document.getElementById('nav-cart').className=(p==='cart'?'active':'');
   document.getElementById('nav-account').className=(p==='account'?'active':'');
-  var admBtn=document.getElementById('nav-admin');
-  if(isAdmin()){
-    admBtn.classList.remove('hidden');
-    admBtn.className='adm-tab'+(p==='admin'?' active':'');
-    document.getElementById('roleBadge').innerHTML='<span class="star">👑 MODO ADMIN</span>';
-  }else{
-    admBtn.classList.add('hidden');
-    document.getElementById('roleBadge').innerHTML='';
-  }
+  updateAdminUI();
   render();
 }
 
@@ -91,6 +96,7 @@ document.getElementById('nav-admin').onclick=function(){go('admin')};
 document.getElementById('search').oninput=function(e){q=e.target.value.toLowerCase();if(page!=='home')go('home');else render()};
 
 function render(){
+  updateAdminUI();
   var c=getList(CK),tq=0;c.forEach(function(x){tq+=Number(x.qty||1)});
   document.getElementById('cnt').textContent=tq;
   if(page==='home')home();
@@ -182,7 +188,7 @@ function cart(){
     var c=getList(CK),sales=getList(SK),fee=getFee(),u=getUser(),buyer=u?u.email:'Invitado',now=new Date().toLocaleDateString('es-ES');
     c.forEach(function(item){
       var sub=Number(item.price)*Number(item.qty);
-      var earn=(item.seller&&item.seller.toLowerCase()===ADMIN)?sub:(sub*(fee/100));
+      var earn=(item.seller&&String(item.seller).trim().toLowerCase()===ADMIN)?sub:(sub*(fee/100));
       sales.unshift({name:item.name,qty:item.qty,total:sub,earn:earn,seller:item.seller||'Desconocido',buyer:buyer,date:now});
     });
     save(SK,sales);
@@ -195,7 +201,7 @@ function cart(){
 function account(){
   var u=getUser(),h='';
   if(!u){
-    h='<h2>Cuenta</h2><div class="card"><p class="muted">Regístrate o inicia sesión para comprar y vender.</p><form id="lf"><label>Nombre</label><input id="un" required><label>Email</label><input id="ue" type="email" required><div id="passBox" class="hidden"><label>🔑 Contraseña de Administrador</label><input id="up" type="password" placeholder="Introduce tu clave secreta"></div><label style="font-weight:normal;font-size:14px"><input type="checkbox" required style="width:auto;margin-right:6px">Acepto la Política de Privacidad</label><button type="submit">Entrar</button></form><button id="bPriv" class="secondary">Política de Privacidad</button></div>';
+    h='<h2>Cuenta</h2><div class="card"><p class="muted">Regístrate o inicia sesión para comprar y vender.</p><form id="lf"><label>Nombre</label><input id="un" required><label>Email</label><input id="ue" type="email" autocomplete="off" required><div id="passBox" class="hidden"><label>🔑 Contraseña de Administrador</label><input id="up" type="password" placeholder="Introduce tu clave secreta"></div><label style="font-weight:normal;font-size:14px"><input type="checkbox" required style="width:auto;margin-right:6px">Acepto la Política de Privacidad</label><button type="submit">Entrar</button></form><button id="bPriv" class="secondary">Política de Privacidad</button></div>';
   }else if(isAdmin()){
     h='<h2>👑 Cuenta de Propietario</h2><div class="admin-card"><span class="star">ADMINISTRADOR PROTEGIDO</span><p style="margin-top:10px"><b>'+esc(u.name)+'</b><br><span class="muted">'+esc(u.email)+'</span></p><p class="muted">Acceso verificado con contraseña.</p><button id="bAdm" class="warn">Abrir Panel de Control y Ganancias</button><button id="bOut" class="secondary">Cerrar sesión</button></div>';
   }else{
@@ -204,19 +210,24 @@ function account(){
   }
   app.innerHTML=h;
   var ue=document.getElementById('ue');
-  if(ue)ue.oninput=function(){
-    var isAdmMail=ue.value.trim().toLowerCase()===ADMIN;
-    document.getElementById('passBox').className=(isAdmMail?'':'hidden');
-  };
+  if(ue){
+    var checkMail=function(){
+      var isAdmMail=ue.value.trim().toLowerCase()===ADMIN;
+      document.getElementById('passBox').className=(isAdmMail?'':'hidden');
+    };
+    ue.oninput=checkMail;
+    ue.onchange=checkMail;
+    ue.onblur=checkMail;
+  }
   if(document.getElementById('lf'))document.getElementById('lf').onsubmit=function(e){
     e.preventDefault();
-    var mail=document.getElementById('ue').value.trim();
-    if(mail.toLowerCase()===ADMIN){
-      var pass=document.getElementById('up').value;
+    var mail=document.getElementById('ue').value.trim().toLowerCase();
+    if(mail===ADMIN){
+      var pass=document.getElementById('up').value.trim();
       if(pass!==ADMIN_PASS){alert('❌ Contraseña de administrador incorrecta.');return;}
     }
     save(UK,{name:document.getElementById('un').value.trim(),email:mail});
-    go('account');
+    if(mail===ADMIN){go('admin')}else{go('account')}
   };
   if(document.getElementById('bAdm'))document.getElementById('bAdm').onclick=function(){go('admin')};
   if(document.getElementById('bOut'))document.getElementById('bOut').onclick=function(){localStorage.removeItem(UK);go('account')};
