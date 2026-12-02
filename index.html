@@ -1,316 +1,262 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#080b2d">
-<link rel="manifest" href="manifest.json">
-<title>MegaBazar</title>
-<style>
-.product img{width:100%;height:200px;object-fit:contain;background:#151821;padding:6px}
- *{box-sizing:border-box}
-body{margin:0;background:#111318;color:#edf0ff;font:16px Arial,sans-serif;padding-bottom:90px}
-header{background:#080b2d;padding:16px;position:sticky;top:0;z-index:5}
-.brand{font-size:26px;font-weight:bold;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
-main{padding:16px;max-width:850px;margin:auto}
-.card{background:#1d2230;border:1px solid #3a4055;border-radius:16px;padding:16px;margin:14px 0}
-.admin-card{background:#252218;border:2px solid #d48817;border-radius:16px;padding:16px;margin:14px 0}
-.banner{background:#2d3561;border:1px solid #818cff;padding:12px;border-radius:12px;margin-bottom:14px;font-size:14px}
-label{display:block;margin:12px 0 6px;font-weight:bold}
-input,select,textarea{width:100%;padding:12px;border:1px solid #555b70;border-radius:10px;background:#292929;color:#fff;font:inherit}
-button{border:0;border-radius:10px;background:#818cff;color:#080b2d;font-weight:bold;font-size:15px;padding:12px;cursor:pointer;width:100%;margin-top:8px}
-.secondary{background:#414451;color:#fff}
-.danger{background:#a83240;color:#fff}
-.warn{background:#d48817;color:#000}
-.sm{width:auto;margin:0;padding:6px 10px;font-size:13px}
-.actions{display:flex;gap:8px}
-.bottom{position:fixed;bottom:0;left:0;right:0;background:#202127;display:flex;gap:4px;padding:8px;z-index:10;border-top:1px solid #3a4055}
-.bottom button{background:#41424d;color:#fff;margin:0;padding:10px 2px;flex:1;font-size:13px}
-.bottom button.active{background:#818cff;color:#080b2d}
-.bottom button.adm-tab{background:#d48817;color:#000}
-.muted{color:#b9bfd4;font-size:14px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px}
-.product{background:#1d2230;border:1px solid #3a4055;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between}
-.product img{width:100%;height:200px;object-fit:contain;background:#151821;padding:6px}
-.info{padding:10px}
-.price{font-weight:bold;font-size:18px;margin:6px 0}
-.hidden{display:none!important}
-.preview,video{width:100%;max-height:280px;margin-top:10px;border-radius:10px;background:#000;object-fit:contain}
-.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #3a4055;flex-wrap:wrap}
-.badge{background:#a83240;color:#fff;font-size:11px;padding:2px 6px;border-radius:6px}
-.star{background:#d48817;color:#000;font-size:11px;padding:2px 6px;border-radius:6px;font-weight:bold}
-.money-big{font-size:28px;font-weight:bold;color:#4ade80;margin:6px 0}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MegaBazar - Tu Tienda Online</title>
+  <style>
+    :root {
+      --primary: #ff6b00;
+      --primary-dark: #e05e00;
+      --dark: #1e293b;
+      --light: #f8fafc;
+      --gray: #64748b;
+      --border: #e2e8f0;
+      --success: #16a34a;
+      --danger: #dc2626;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--light); color: var(--dark); padding-bottom: 60px; }
+
+    header {
+      background: white;
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+    .logo { font-size: 1.5rem; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+    .nav-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: 0.2s;
+    }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-outline { background: white; border: 1px solid var(--border); color: var(--dark); }
+    .btn-outline:hover { background: #f1f5f9; }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-admin { background: #0f172a; color: #fbbf24; }
+    .badge-admin {
+      background: #fef3c7;
+      color: #b45309;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      border: 1px solid #f59e0b;
+    }
+
+    .container { max-width: 1100px; margin: 24px auto; padding: 0 16px; }
+    .filters { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+    .filters input, .filters select {
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: white;
+    }
+    .filters input { flex: 1; min-width: 220px; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 20px;
+    }
+    .card {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    }
+    .card img { width: 100%; height: 180px; object-fit: cover; background: #e2e8f0; }
+    .card-body { padding: 14px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+    .card-cat { font-size: 0.75rem; color: var(--primary); font-weight: 700; text-transform: uppercase; }
+    .card-title { font-size: 1.05rem; font-weight: 700; margin: 4px 0; }
+    .card-desc { font-size: 0.85rem; color: var(--gray); margin-bottom: 12px; }
+    .card-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: auto; }
+    .price { font-size: 1.2rem; font-weight: 800; color: var(--dark); }
+
+    /* Modals & Panels */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: none; align-items: center; justify-content: center; z-index: 200; padding: 16px;
+    }
+    .modal-backdrop.active { display: flex; }
+    .modal {
+      background: white; border-radius: 14px; width: 100%; max-width: 440px;
+      padding: 24px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.15);
+      max-height: 90vh; overflow-y: auto;
+    }
+    .modal h2 { margin-bottom: 14px; font-size: 1.3rem; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
+    .form-group input, .form-group textarea, .form-group select {
+      width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.95rem;
+    }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+
+    .admin-panel {
+      background: #fffbeb; border: 2px solid #f59e0b; border-radius: 12px;
+      padding: 20px; margin-bottom: 24px; display: none;
+    }
+    .admin-panel.active { display: block; }
+    .admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+
+    .cart-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid var(--border); gap: 10px;
+    }
+    .empty-state { text-align: center; padding: 40px 20px; color: var(--gray); grid-column: 1 / -1; }
+  </style>
 </head>
 <body>
-<header><div class="brand"><span>🛍️ MegaBazar</span><span id="roleBadge"></span></div><input id="search" type="search" placeholder="¿Qué estás buscando?"></header>
-<main id="app"><h1>MegaBazar</h1><p>Cargando...</p></main>
-<nav class="bottom">
-  <button id="nav-home" class="active">Inicio</button>
-  <button id="nav-sell">Vender</button>
-  <button id="nav-cart">Carrito <span id="cnt">0</span></button>
-  <button id="nav-account">Cuenta</button>
-  <button id="nav-admin" class="hidden adm-tab">👑 Admin</button>
-</nav>
-<script>
-(function(){
-var ADMIN='carrete7575@gmail.com',ADMIN_PASS='MegaAdmin2026',PK='mb_p',UK='mb_u',CK='mb_c',BK='mb_ban',NK='mb_note',SK='mb_sales',FK='mb_fee',page='home',q='',photo='',stream=null,app=document.getElementById('app');
 
-function esc(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
-function getList(k){try{var v=JSON.parse(localStorage.getItem(k));return Array.isArray(v)?v:new Array()}catch(e){return new Array()}}
-function getUser(){try{return JSON.parse(localStorage.getItem(UK))}catch(e){return null}}
-function isAdmin(){var u=getUser();return u&&String(u.email||'').trim().toLowerCase()===ADMIN}
-function isBanned(em){return getList(BK).indexOf(String(em||'').trim().toLowerCase())>=0}
-function getFee(){var f=Number(localStorage.getItem(FK));return f>0?f:10}
-function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){alert('Memoria llena');return false}}
-function eur(n){return Number(n||0).toFixed(2)+' €'}
-function stopCam(){if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}}
+<header>
+  <div class="logo">🛍️ MegaBazar</div>
+  <div class="nav-actions">
+    <span id="user-info" style="font-size: 0.9rem; color: var(--gray);"></span>
+    <span id="admin-badge" class="badge-admin" style="display:none;">👑 ADMIN</span>
+    <button id="btn-toggle-admin" class="btn-admin" style="display:none;">+ Añadir Producto</button>
+    <button id="btn-cart" class="btn-outline">🛒 Carrito (<span id="cart-count">0</span>)</button>
+    <button id="btn-login-open" class="btn-primary">Iniciar Sesión / Registro</button>
+    <button id="btn-logout" class="btn-outline" style="display:none;">Cerrar Sesión</button>
+  </div>
+</header>
 
-function updateAdminUI(){
-  var admBtn=document.getElementById('nav-admin');
-  var badge=document.getElementById('roleBadge');
-  if(isAdmin()){
-    admBtn.classList.remove('hidden');
-    badge.innerHTML='<span class="star">👑 ADMIN</span>';
-  }else{
-    admBtn.classList.add('hidden');
-    badge.innerHTML='';
-  }
-}
+<div class="container">
+  <!-- Panel exclusivo para Administradores -->
+  <section id="admin-panel" class="admin-panel">
+    <h3 style="margin-bottom: 12px;">👑 Panel de Administrador — Publicar Nuevo Artículo</h3>
+    <form id="product-form">
+      <div class="admin-grid">
+        <div class="form-group">
+          <label>Nombre del producto *</label>
+          <input type="text" id="prod-name" required placeholder="Ej. Auriculares Bluetooth" />
+        </div>
+        <div class="form-group">
+          <label>Precio (€) *</label>
+          <input type="number" id="prod-price" step="0.01" min="0" required placeholder="19.99" />
+        </div>
+        <div class="form-group">
+          <label>Categoría</label>
+          <select id="prod-cat">
+            <option value="Electrónica">Electrónica</option>
+            <option value="Hogar">Hogar</option>
+            <option value="Moda">Moda</option>
+            <option value="Deportes">Deportes</option>
+            <option value="Otros">Otros</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Enlace de imagen (URL opcional)</label>
+          <input type="url" id="prod-img" placeholder="https://..." />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Descripción corta</label>
+        <input type="text" id="prod-desc" placeholder="Detalles del producto..." />
+      </div>
+      <button type="submit" class="btn-primary">Publicar en MegaBazar</button>
+    </form>
+  </section>
 
-function go(p){
-  stopCam();page=p;
-  document.getElementById('nav-home').className=(p==='home'?'active':'');
-  document.getElementById('nav-sell').className=(p==='sell'?'active':'');
-  document.getElementById('nav-cart').className=(p==='cart'?'active':'');
-  document.getElementById('nav-account').className=(p==='account'?'active':'');
-  updateAdminUI();
-  render();
-}
+  <!-- Buscador y filtros -->
+  <div class="filters">
+    <input type="text" id="search-input" placeholder="Buscar productos en MegaBazar..." />
+    <select id="category-filter">
+      <option value="Todas">Todas las categorías</option>
+      <option value="Electrónica">Electrónica</option>
+      <option value="Hogar">Hogar</option>
+      <option value="Moda">Moda</option>
+      <option value="Deportes">Deportes</option>
+      <option value="Otros">Otros</option>
+    </select>
+  </div>
 
-document.getElementById('nav-home').onclick=function(){go('home')};
-document.getElementById('nav-sell').onclick=function(){go('sell')};
-document.getElementById('nav-cart').onclick=function(){go('cart')};
-document.getElementById('nav-account').onclick=function(){go('account')};
-document.getElementById('nav-admin').onclick=function(){go('admin')};
-document.getElementById('search').oninput=function(e){q=e.target.value.toLowerCase();if(page!=='home')go('home');else render()};
+  <!-- Catálogo -->
+  <div id="products-grid" class="grid">
+    <div class="empty-state">Cargando catálogo de MegaBazar...</div>
+  </div>
+</div>
 
-function render(){
-  updateAdminUI();
-  var c=getList(CK),tq=0;c.forEach(function(x){tq+=Number(x.qty||1)});
-  document.getElementById('cnt').textContent=tq;
-  if(page==='home')home();
-  else if(page==='sell')sell();
-  else if(page==='cart')cart();
-  else if(page==='account')account();
-  else if(page==='privacy')privacy();
-  else if(page==='admin')admin();
-}
-function home(){
-  var note=localStorage.getItem(NK)||'';
-  var list=getList(PK).filter(function(p){return(p.name+' '+p.cat+' '+(p.desc||'')).toLowerCase().indexOf(q)>=0});
-  list.sort(function(a,b){return(b.featured?1:0)-(a.featured?1:0)});
-  var h=(note?'<div class="banner">📢 '+esc(note)+'</div>':'')+'<h2>Artículos</h2>';
-  if(!list.length){
-    h+='<div class="card"><p class="muted">No hay artículos todavía.</p><button id="bSell">Publicar el primero</button></div>';
-  }else{
-    h+='<div class="grid">';
-    list.forEach(function(p){
-      h+='<div class="product"><img src="'+p.img+'"><div class="info">'+(p.featured?'<span class="star">⭐ DESTACADO</span><br>':'')+'<b>'+esc(p.name)+'</b><div class="muted">'+esc(p.cat)+'</div><div class="price">'+eur(p.price)+'</div><button class="btn-add" data-id="'+p.id+'">Añadir</button><button class="secondary btn-rep" data-id="'+p.id+'">🚩 Reportar</button></div></div>';
-    });
-    h+='</div>';
-  }
-  app.innerHTML=h;
-  if(document.getElementById('bSell'))document.getElementById('bSell').onclick=function(){go('sell')};
-  document.querySelectorAll('.btn-add').forEach(function(b){
-    b.onclick=function(){
-      var id=b.getAttribute('data-id'),p=getList(PK).find(function(x){return x.id===id});
-      if(!p)return;
-      var c=getList(CK),it=c.find(function(x){return x.id===p.id});
-      if(it)it.qty++;else c.push({id:p.id,name:p.name,price:p.price,seller:p.seller,qty:1});
-      save(CK,c);render();alert('Añadido al carrito');
-    };
-  });
-  document.querySelectorAll('.btn-rep').forEach(function(b){
-    b.onclick=function(){
-      var id=b.getAttribute('data-id'),l=getList(PK);
-      l.forEach(function(x){if(x.id===id)x.reported=true});
-      save(PK,l);alert('Artículo reportado. El administrador lo revisará.');
-    };
-  });
-}
+<!-- Modal Autenticación -->
+<div id="auth-modal" class="modal-backdrop">
+  <div class="modal">
+    <h2 id="auth-title">Entrar en MegaBazar</h2>
+    <form id="auth-form">
+      <div class="form-group">
+        <label>Correo electrónico</label>
+        <input type="email" id="auth-email" required placeholder="tu@correo.com" />
+      </div>
+      <div class="form-group">
+        <label>Contraseña (mínimo 6 caracteres)</label>
+        <input type="password" id="auth-password" minlength="6" required placeholder="******" />
+      </div>
+      <p id="auth-error" style="color: var(--danger); font-size: 0.85rem; margin-bottom: 10px;"></p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="submit" data-mode="login" class="btn-primary" style="flex:1;">Iniciar Sesión</button>
+        <button type="submit" data-mode="register" class="btn-outline" style="flex:1;">Crear Cuenta Nueva</button>
+      </div>
+    </form>
+    <div class="modal-actions">
+      <button type="button" id="btn-close-auth" class="btn-outline">Cerrar</button>
+    </div>
+  </div>
+</div>
 
-function sell(){
-  photo='';
-  app.innerHTML='<h2>Publicar artículo</h2><div class="card"><form id="f"><label>Nombre del artículo</label><input id="n" required><label>Categoría</label><select id="c"><option>Moda</option><option>Electrónica</option><option>Hogar</option><option>Deportes</option><option>Otros</option></select><label>Precio (€)</label><input id="pr" type="number" step="0.01" min="0.01" required><label>Descripción</label><textarea id="ds" placeholder="Estado, talla, detalles..."></textarea><div class="actions"><button type="button" id="cam">📷 Cámara</button><button type="button" class="secondary" id="gal">🖼️ Galería</button></div><input id="fGal" class="hidden" type="file" accept="image/*"><input id="fCam" class="hidden" type="file" accept="image/*" capture="environment"><div id="box" class="hidden"><video id="vid" autoplay playsinline></video><button type="button" id="snap">📸 Capturar foto</button></div><img id="prev" class="preview hidden"><p id="pMsg" class="muted">Sin foto seleccionada</p><button type="submit">Publicar artículo</button></form></div>';
-  var fg=document.getElementById('fGal'),fc=document.getElementById('fCam'),box=document.getElementById('box'),vid=document.getElementById('vid'),prev=document.getElementById('prev'),msg=document.getElementById('pMsg');
-  document.getElementById('gal').onclick=function(){stopCam();box.classList.add('hidden');fg.click()};
-  document.getElementById('cam').onclick=function(){
-    if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
-      navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(function(s){stream=s;vid.srcObject=s;box.classList.remove('hidden');prev.classList.add('hidden');msg.textContent='Enfoca el artículo y captura.'}).catch(function(){fc.click()});
-    }else fc.click();
-  };
-  document.getElementById('snap').onclick=function(){
-    if(!vid.videoWidth)return;
-    var cv=document.createElement('canvas');cv.width=600;cv.height=Math.round(600*(vid.videoHeight/vid.videoWidth));
-    cv.getContext('2d').drawImage(vid,0,0,cv.width,cv.height);photo=cv.toDataURL('image/jpeg',0.7);
-    stopCam();box.classList.add('hidden');prev.src=photo;prev.classList.remove('hidden');msg.textContent='Foto lista';
-  };
-  function loadImg(file){
-    if(!file)return;var r=new FileReader();
-    r.onload=function(){var im=new Image();im.onload=function(){var cv=document.createElement('canvas');cv.width=600;cv.height=Math.round(600*(im.height/im.width));cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);photo=cv.toDataURL('image/jpeg',0.7);prev.src=photo;prev.classList.remove('hidden');msg.textContent='Foto lista'};im.src=r.result};
-    r.readAsDataURL(file);
-  }
-  fg.onchange=function(){loadImg(fg.files.item(0))};
-  fc.onchange=function(){loadImg(fc.files.item(0))};
-  document.getElementById('f').onsubmit=function(e){
-    e.preventDefault();
-    var u=getUser();
-    if(!u)return alert('Inicia sesión en Cuenta primero');
-    if(isBanned(u.email))return alert('Tu cuenta está bloqueada por el administrador.');
-    if(!photo)return alert('Haz o selecciona una foto antes de publicar');
-    var l=getList(PK);
-    l.unshift({id:String(Date.now()),name:document.getElementById('n').value,cat:document.getElementById('c').value,price:parseFloat(document.getElementById('pr').value),desc:document.getElementById('ds').value,img:photo,seller:u.email,reported:false,featured:false});
-    if(save(PK,l)){alert('¡Artículo publicado!');go('home')}
-  };
-}
-function cart(){
-  var c=getList(CK),h='<h2>Carrito</h2><div class="card">';
-  if(!c.length)h+='<p class="muted">El carrito está vacío</p></div>';
-  else{
-    var tot=0;
-    c.forEach(function(x,i){tot+=x.price*x.qty;h+='<div class="row"><span>'+esc(x.name)+' (x'+x.qty+')</span><button class="danger sm btn-del" data-i="'+i+'">Quitar</button></div>'});
-    h+='<h3>Total: '+eur(tot)+'</h3><button id="buy">Confirmar pedido</button></div>';
-  }
-  app.innerHTML=h;
-  document.querySelectorAll('.btn-del').forEach(function(b){b.onclick=function(){var c=getList(CK);c.splice(Number(b.getAttribute('data-i')),1);save(CK,c);render()}});
-  if(document.getElementById('buy'))document.getElementById('buy').onclick=function(){
-    var c=getList(CK),sales=getList(SK),fee=getFee(),u=getUser(),buyer=u?u.email:'Invitado',now=new Date().toLocaleDateString('es-ES');
-    c.forEach(function(item){
-      var sub=Number(item.price)*Number(item.qty);
-      var earn=(item.seller&&String(item.seller).trim().toLowerCase()===ADMIN)?sub:(sub*(fee/100));
-      sales.unshift({name:item.name,qty:item.qty,total:sub,earn:earn,seller:item.seller||'Desconocido',buyer:buyer,date:now});
-    });
-    save(SK,sales);
-    save(CK,new Array());
-    alert('¡Pedido realizado con éxito!');
-    render();
-  };
-}
+<!-- Modal Carrito -->
+<div id="cart-modal" class="modal-backdrop">
+  <div class="modal">
+    <h2>🛒 Tu Carrito</h2>
+    <div id="cart-items"></div>
+    <div style="margin-top: 16px; font-size: 1.15rem; font-weight: 800; text-align: right;">
+      Total: <span id="cart-total">0.00</span> €
+    </div>
+    <div class="modal-actions">
+      <button type="button" id="btn-close-cart" class="btn-outline">Seguir comprando</button>
+      <button type="button" id="btn-checkout" class="btn-primary">Confirmar Pedido</button>
+    </div>
+  </div>
+</div>
 
-function account(){
-  var u=getUser(),h='';
-  if(!u){
-    h='<h2>Cuenta</h2><div class="card"><p class="muted">Regístrate o inicia sesión para comprar y vender.</p><form id="lf"><label>Nombre</label><input id="un" required><label>Email</label><input id="ue" type="email" autocomplete="off" required><div id="passBox" class="hidden"><label>🔑 Contraseña de Administrador</label><input id="up" type="password" placeholder="Introduce tu clave secreta"></div><label style="font-weight:normal;font-size:14px"><input type="checkbox" required style="width:auto;margin-right:6px">Acepto la Política de Privacidad</label><button type="submit">Entrar</button></form><button id="bPriv" class="secondary">Política de Privacidad</button></div>';
-  }else if(isAdmin()){
-    h='<h2>👑 Cuenta de Propietario</h2><div class="admin-card"><span class="star">ADMINISTRADOR PROTEGIDO</span><p style="margin-top:10px"><b>'+esc(u.name)+'</b><br><span class="muted">'+esc(u.email)+'</span></p><p class="muted">Acceso verificado con contraseña.</p><button id="bAdm" class="warn">Abrir Panel de Control y Ganancias</button><button id="bOut" class="secondary">Cerrar sesión</button></div>';
-  }else{
-    var mySales=getList(SK).filter(function(s){return s.seller===u.email});
-    h='<h2>Mi Cuenta de Usuario</h2><div class="card"><p><b>'+esc(u.name)+'</b><br><span class="muted">'+esc(u.email)+'</span></p><p class="muted">Artículos vendidos: '+mySales.length+'</p><button id="bOut" class="secondary">Cerrar sesión</button><button id="bDel" class="danger">Eliminar mi cuenta y datos</button><button id="bPriv" class="secondary">Política de Privacidad</button></div>';
-  }
-  app.innerHTML=h;
-  var ue=document.getElementById('ue');
-  if(ue){
-    var checkMail=function(){
-      var isAdmMail=ue.value.trim().toLowerCase()===ADMIN;
-      document.getElementById('passBox').className=(isAdmMail?'':'hidden');
-    };
-    ue.oninput=checkMail;
-    ue.onchange=checkMail;
-    ue.onblur=checkMail;
-  }
-  if(document.getElementById('lf'))document.getElementById('lf').onsubmit=function(e){
-    e.preventDefault();
-    var mail=document.getElementById('ue').value.trim().toLowerCase();
-    if(mail===ADMIN){
-      var pass=document.getElementById('up').value.trim();
-      if(pass!==ADMIN_PASS){alert('❌ Contraseña de administrador incorrecta.');return;}
-    }
-    save(UK,{name:document.getElementById('un').value.trim(),email:mail});
-    if(mail===ADMIN){go('admin')}else{go('account')}
-  };
-  if(document.getElementById('bAdm'))document.getElementById('bAdm').onclick=function(){go('admin')};
-  if(document.getElementById('bOut'))document.getElementById('bOut').onclick=function(){localStorage.removeItem(UK);go('account')};
-  if(document.getElementById('bDel'))document.getElementById('bDel').onclick=function(){
-    if(confirm('¿Seguro que deseas eliminar tu cuenta y todos tus artículos?')){
-      save(PK,getList(PK).filter(function(p){return p.seller!==u.email}));
-      localStorage.removeItem(UK);localStorage.removeItem(CK);alert('Cuenta y datos eliminados.');go('account');
-    }
-  };
-  if(document.getElementById('bPriv'))document.getElementById('bPriv').onclick=function(){go('privacy')};
-}
+<script type="module">
+  import { initializeApp } from "https://gstatic.com";
+  import {
+    getAuth,
+    createUserWithEmailAndPassword,
+    signInWithEmailAndPassword,
+    signOut,
+    onAuthStateChanged
+  } from "https://gstatic.com";
+  import {
+    getFirestore,
+    doc,
+    setDoc,
+    getDoc,
+    collection,
+    addDoc,
+    deleteDoc,
+    onSnapshot,
+    query,
+    orderBy
+  } from "https://gstatic.com";
 
-function privacy(){
-  app.innerHTML='<h2>Política de Privacidad</h2><div class="card"><p class="muted">MegaBazar recopila nombre, correo y fotos de artículos publicados. La cámara se usa solo al pulsar Cámara. Puedes borrar tu cuenta y datos en Cuenta &gt; Eliminar mi cuenta y datos. Contacto: '+ADMIN+'</p><button id="bBack">Volver</button></div>';
-  document.getElementById('bBack').onclick=function(){go('account')};
-}
-
-function admin(){
-  if(!isAdmin()){go('account');return}
-  var l=getList(PK),bans=getList(BK),sales=getList(SK),fee=getFee(),rep=0,totalEarn=0;
-  l.forEach(function(x){if(x.reported)rep++});
-  sales.forEach(function(s){totalEarn+=Number(s.earn||0)});
-
-  var h='<h2>👑 Panel Control y Ganancias</h2>'
-    +'<div class="admin-card"><b>💰 Tus Ganancias Acumuladas</b><div class="money-big">'+eur(totalEarn)+'</div>'
-    +'<p class="muted">Ventas registradas: '+sales.length+' | Comisión actual: '+fee+'%</p>'
-    +'<div class="actions"><input id="feeInp" type="number" min="1" max="100" value="'+fee+'"><button id="bFee" class="warn sm">Cambiar %</button></div></div>'
-    +'<div class="card"><b>🧾 Historial de Ventas y Comisiones</b>';
-  if(!sales.length)h+='<p class="muted">Aún no se han realizado ventas.</p>';
-  sales.forEach(function(s){
-    h+='<div class="row"><div><b>'+esc(s.name)+'</b> (x'+s.qty+') · '+esc(s.date)+'<br><span class="muted">Vendedor: '+esc(s.seller)+' | Venta: '+eur(s.total)+'</span></div><b style="color:#4ade80">+'+eur(s.earn)+'</b></div>';
-  });
-  h+='</div><div class="card"><b>📢 Aviso global en portada</b><input id="admNote" value="'+esc(localStorage.getItem(NK)||'')+'" placeholder="Ej. ¡Envíos gratis hoy!"><button id="bSaveNote">Guardar aviso</button></div>'
-    +'<div class="card"><b>🚫 Bloquear usuario por email</b><div class="actions"><input id="banMail" placeholder="usuario@correo.com"><button id="bBan" class="danger sm">Bloquear</button></div>';
-  bans.forEach(function(em,bi){h+='<div class="row"><span class="muted">'+esc(em)+'</span><button class="secondary sm btn-unban" data-bi="'+bi+'">Desbloquear</button></div>'});
-  h+='</div><div class="card"><b>📦 Gestión de artículos ('+l.length+' | Reportados: '+rep+')</b>';
-  if(!l.length)h+='<p class="muted">No hay artículos publicados.</p>';
-  l.forEach(function(p,i){
-    h+='<div class="row"><div>'+(p.featured?'<span class="star">⭐</span> ':'')+'<b>'+esc(p.name)+'</b> ('+eur(p.price)+') '+(p.reported?'<span class="badge">REPORTADO</span>':'')+'<br><span class="muted">'+esc(p.cat)+' · '+esc(p.seller)+'</span></div>'
-      +'<div style="display:flex;gap:4px;flex-wrap:wrap">'
-      +'<button class="warn sm btn-feat" data-i="'+i+'">'+(p.featured?'Quitar ⭐':'Destacar ⭐')+'</button>'
-      +'<button class="secondary sm btn-edit" data-i="'+i+'">Editar</button>'
-      +(p.reported?'<button class="secondary sm btn-ok" data-i="'+i+'">Aprobar</button>':'')
-      +'<button class="danger sm btn-rm" data-i="'+i+'">Borrar</button></div></div>';
-  });
-  h+='<button id="bClearAll" class="danger" style="margin-top:16px">Vaciar toda la tienda</button></div>';
-  app.innerHTML=h;
-
-  document.getElementById('bFee').onclick=function(){var v=parseFloat(document.getElementById('feeInp').value);if(v>=0&&v<=100){localStorage.setItem(FK,v);alert('Comisión actualizada al '+v+'%');render()}};
-  document.getElementById('bSaveNote').onclick=function(){localStorage.setItem(NK,document.getElementById('admNote').value.trim());alert('Aviso actualizado');render()};
-  document.getElementById('bBan').onclick=function(){
-    var m=document.getElementById('banMail').value.trim().toLowerCase();
-    if(!m||m===ADMIN)return alert('Introduce un correo válido');
-    var b=getList(BK);if(b.indexOf(m)<0)b.push(m);save(BK,b);render();
-  };
-  document.querySelectorAll('.btn-unban').forEach(function(b){b.onclick=function(){var list=getList(BK);list.splice(Number(b.getAttribute('data-bi')),1);save(BK,list);render()}});
-  document.querySelectorAll('.btn-feat').forEach(function(b){b.onclick=function(){
-    var list=getList(PK),idx=Number(b.getAttribute('data-i'));
-    list.forEach(function(item,k){if(k===idx)item.featured=!item.featured});
-    save(PK,list);render();
-  }});
-  document.querySelectorAll('.btn-edit').forEach(function(b){b.onclick=function(){
-    var list=getList(PK),idx=Number(b.getAttribute('data-i'));
-    list.forEach(function(item,k){
-      if(k===idx){
-        var nn=prompt('Nuevo nombre:',item.name);if(nn===null)return;
-        var np=prompt('Nuevo precio (€):',item.price);if(np===null)return;
-        item.name=nn.trim()||item.name;item.price=parseFloat(np)||item.price;
-      }
-    });
-    save(PK,list);render();
-  }});
-  document.querySelectorAll('.btn-ok').forEach(function(b){b.onclick=function(){
-    var list=getList(PK),idx=Number(b.getAttribute('data-i'));
-    list.forEach(function(item,k){if(k===idx)item.reported=false});
-    save(PK,list);render();
-  }});
-  document.querySelectorAll('.btn-rm').forEach(function(b){b.onclick=function(){var list=getList(PK);list.splice(Number(b.getAttribute('data-i')),1);save(PK,list);render()}});
-  document.getElementById('bClearAll').onclick=function(){if(confirm('¿Borrar TODOS los artículos de la tienda?')){save(PK,new Array());render()}};
-}
-
-go('home');
-})();
-</script>
-</body>
-</html>
+  const firebaseConfig = {
+    apiKey: "AIzaSyAt8IsL5MuvoLRQjAoMpGRznpUItiiofQU",
+    authDomain: "://firebaseapp.com",
