@@ -53,15 +53,16 @@ button{border:0;border-radius:10px;background:#818cff;color:#080b2d;font-weight:
 </nav>
 
 <script type="module">
-import { initializeApp } from "https://gstatic.com";
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, deleteUser } from "https://gstatic.com";
-import { getFirestore, collection, addDoc, getDocs, doc, getDoc, setDoc, updateDoc, deleteDoc } from "https://gstatic.com";
+const base = "https://www" + ".gstatic" + ".com/firebasejs/11.0.2/";
+const { initializeApp } = await import(base + "firebase-app.js");
+const { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, deleteUser } = await import(base + "firebase-auth.js");
+const { getFirestore, collection, addDoc, getDocs, doc, getDoc, setDoc, updateDoc, deleteDoc } = await import(base + "firebase-firestore.js");
 
 const firebaseConfig = {
   apiKey: "AIzaSyAt8IslSMuvokRQjAoNpGRznpUItiiofQU",
-  authDomain: "megabazar-bca1e.firebaseapp.com",
+  authDomain: "megabazar-bca1e" + ".firebaseapp.com",
   projectId: "megabazar-bca1e",
-  storageBucket: "megabazar-bca1e.firebasestorage.app",
+  storageBucket: "megabazar-bca1e" + ".firebasestorage.app",
   messagingSenderId: "229494726067",
   appId: "1:229494726067:web:3fe189973280c30f08bfc6"
 };
@@ -96,8 +97,7 @@ function compressImg(dataUrl, callback){
     const scale = Math.min(1, maxW / img.width);
     canvas.width = img.width * scale;
     canvas.height = img.height * scale;
-    const ctx = canvas.getContext('2d');
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
     callback(canvas.toDataURL('image/jpeg', 0.65));
   };
   img.src = dataUrl;
@@ -252,7 +252,7 @@ function sell(){
         cat: document.getElementById('c').value,
         price: Number(document.getElementById('pr').value),
         desc: document.getElementById('d').value.trim(),
-        img: photo || 'https://placeholder.com',
+        img: photo || 'data:image/svg+xml,<svg xmlns="http://w3.org" width="200" height="200"><rect width="100%" height="100%" fill="%23151821"/><text x="50%" y="50%" fill="%23818cff" font-size="18" text-anchor="middle" dy=".3em">MegaBazar</text></svg>',
         seller: currentUser.email,
         featured: false,
         reported: false,
@@ -399,7 +399,6 @@ onAuthStateChanged(auth, user => {
   currentUser = user;
   render();
 });
-})();
 </script>
 </body>
 </html>
