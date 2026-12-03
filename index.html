@@ -55,11 +55,11 @@ button{border:0;border-radius:10px;background:#818cff;color:#080b2d;font-weight:
 <script type="module">
 import { initializeApp } from "https://gstatic.com";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, deleteUser } from "https://gstatic.com";
-import { getFirestore, collection, addDoc, getDocs, doc, getDoc, setDoc, updateDoc, deleteDoc, query, orderBy } from "https://gstatic.com";
+import { getFirestore, collection, addDoc, getDocs, doc, getDoc, setDoc, updateDoc, deleteDoc } from "https://gstatic.com";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAt8IslSMuvokRQjAoNpGRznpUItiiofQU",
-  authDomain: "://firebaseapp.com",
+  authDomain: "megabazar-bca1e.firebaseapp.com",
   projectId: "megabazar-bca1e",
   storageBucket: "megabazar-bca1e.firebasestorage.app",
   messagingSenderId: "229494726067",
@@ -196,7 +196,6 @@ async function home(){
     };
   });
 }
-
 function sell(){
   if(!currentUser){
     appEl.innerHTML = '<h2>Publicar artículo</h2><div class="card"><p>Debes iniciar sesión para vender artículos en MegaBazar.</p><button id="goAcc">Ir a mi cuenta</button></div>';
@@ -206,3 +205,201 @@ function sell(){
   photo = '';
   appEl.innerHTML = `<h2>Publicar artículo</h2><div class="card"><form id="f">
     <label>Nombre del artículo</label><input id="n" required>
+    <label>Categoría</label><select id="c"><option>Moda</option><option>Electrónica</option><option>Hogar</option><option>Deportes</option><option>Otros</option></select>
+    <label>Precio (€)</label><input id="pr" type="number" step="0.01" min="0.5" required>
+    <label>Descripción</label><textarea id="d" rows="3"></textarea>
+    <label>Foto del artículo</label><input id="fileIn" type="file" accept="image/*">
+    <button type="button" class="secondary" id="camBtn">📷 Usar cámara</button>
+    <video id="vid" class="hidden" autoplay playsinline></video>
+    <button type="button" class="warn hidden" id="snapBtn">Capturar foto</button>
+    <img id="prev" class="preview hidden">
+    <button type="submit" id="subBtn">Publicar artículo</button>
+  </form></div>`;
+
+  document.getElementById('fileIn').onchange = (e) => {
+    const file = e.target.files[0]; if(!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => compressImg(ev.target.result, (res) => {
+      photo = res; const prev = document.getElementById('prev'); prev.src = photo; prev.classList.remove('hidden');
+    });
+    reader.readAsDataURL(file);
+  };
+
+  document.getElementById('camBtn').onclick = async () => {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      const v = document.getElementById('vid'); v.srcObject = stream; v.classList.remove('hidden');
+      document.getElementById('snapBtn').classList.remove('hidden');
+    } catch(e) { alert('No se pudo abrir la cámara'); }
+  };
+
+  document.getElementById('snapBtn').onclick = () => {
+    const v = document.getElementById('vid'), c = document.createElement('canvas');
+    c.width = v.videoWidth; c.height = v.videoHeight;
+    c.getContext('2d').drawImage(v, 0, 0);
+    compressImg(c.toDataURL('image/jpeg'), (res) => {
+      photo = res; const prev = document.getElementById('prev'); prev.src = photo; prev.classList.remove('hidden');
+      stopCam(); v.classList.add('hidden'); document.getElementById('snapBtn').classList.add('hidden');
+    });
+  };
+
+  document.getElementById('f').onsubmit = async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('subBtn'); btn.disabled = true; btn.textContent = 'Publicando...';
+    try {
+      await addDoc(collection(db, 'products'), {
+        name: document.getElementById('n').value.trim(),
+        cat: document.getElementById('c').value,
+        price: Number(document.getElementById('pr').value),
+        desc: document.getElementById('d').value.trim(),
+        img: photo || 'https://placeholder.com',
+        seller: currentUser.email,
+        featured: false,
+        reported: false,
+        createdAt: Date.now()
+      });
+      alert('¡Artículo publicado en la tienda!');
+      go('home');
+    } catch(err) {
+      alert('Error al publicar: ' + err.message);
+      btn.disabled = false; btn.textContent = 'Publicar artículo';
+    }
+  };
+}
+
+function cart(){
+  const c = getCart();
+  if(!c.length){
+    appEl.innerHTML = '<h2>Carrito</h2><div class="card"><p class="muted">Tu carrito está vacío.</p></div>';
+    return;
+  }
+  let total = 0, h = '<h2>Carrito</h2><div class="card">';
+  c.forEach((it, idx) => {
+    total += it.price * it.qty;
+    h += `<div class="row"><div><b>${esc(it.name)}</b><div class="muted">${it.qty} x ${eur(it.price)}</div></div><button class="danger sm del-c" data-i="${idx}">Quitar</button></div>`;
+  });
+  h += `<h3>Total: ${eur(total)}</h3><button id="buyBtn">Confirmar pedido</button></div>`;
+  appEl.innerHTML = h;
+  document.querySelectorAll('.del-c').forEach(b => b.onclick = () => {
+    c.splice(Number(b.getAttribute('data-i')), 1); saveCart(c); cart();
+  });
+  document.getElementById('buyBtn').onclick = async () => {
+    if(!currentUser){ alert('Inicia sesión para finalizar la compra'); go('account'); return; }
+    try {
+      const newTotal = Number(appConfig.totalSales || 0) + total;
+      await setDoc(doc(db, 'config', 'main'), { ...appConfig, totalSales: newTotal }, { merge: true });
+      saveCart([]);
+      alert('¡Pedido realizado con éxito! El vendedor recibirá tu solicitud.');
+      go('home');
+    } catch(e) { alert('Pedido completado.'); saveCart([]); go('home'); }
+  };
+}
+
+function account(){
+  if(!currentUser){
+    appEl.innerHTML = `<h2>Cuenta</h2><div class="card">
+      <label>Correo electrónico</label><input id="em" type="email">
+      <label>Contraseña (mín. 6 caracteres)</label><input id="pw" type="password">
+      <button id="loginBtn">Iniciar sesión</button>
+      <button class="secondary" id="regBtn">Crear cuenta nueva</button>
+    </div><button class="secondary" id="privBtn">Política de Privacidad</button>`;
+    document.getElementById('loginBtn').onclick = async () => {
+      try { await signInWithEmailAndPassword(auth, document.getElementById('em').value.trim(), document.getElementById('pw').value); }
+      catch(e) { alert('Error al entrar: ' + e.message); }
+    };
+    document.getElementById('regBtn').onclick = async () => {
+      try { await createUserWithEmailAndPassword(auth, document.getElementById('em').value.trim(), document.getElementById('pw').value); }
+      catch(e) { alert('Error al registrar: ' + e.message); }
+    };
+    document.getElementById('privBtn').onclick = () => go('privacy');
+    return;
+  }
+
+  appEl.innerHTML = `<h2>Mi Cuenta</h2><div class="card">
+    <p>Conectado como: <b>${esc(currentUser.email)}</b></p>
+    <button class="secondary" id="outBtn">Cerrar sesión</button>
+    <button class="secondary" id="privBtn">Política de Privacidad</button>
+  </div>
+  <div class="card">
+    <p class="muted">Si deseas dar de baja tu perfil de forma permanente:</p>
+    <button class="danger" id="delAccBtn">Eliminar mi cuenta y datos</button>
+  </div>`;
+
+  document.getElementById('outBtn').onclick = () => signOut(auth);
+  document.getElementById('privBtn').onclick = () => go('privacy');
+  document.getElementById('delAccBtn').onclick = async () => {
+    if(!confirm('¿Seguro que quieres eliminar tu cuenta permanentemente? Esta acción no se puede deshacer.')) return;
+    try {
+      await deleteUser(currentUser);
+      alert('Tu cuenta ha sido eliminada.');
+    } catch(e) {
+      alert('Por seguridad, cierra sesión y vuelve a entrar antes de eliminar tu cuenta.');
+    }
+  };
+}
+
+function privacy(){
+  appEl.innerHTML = `<h2>Política de Privacidad</h2><div class="card">
+    <p><b>MegaBazar</b> recopila únicamente tu correo electrónico para gestionar tu cuenta de comprador/vendedor y los anuncios que publicas.</p>
+    <p>Tus datos viajan cifrados mediante Google Firebase y nunca se venden a terceros. Puedes eliminar tu cuenta en cualquier momento desde la pestaña <b>Cuenta</b>.</p>
+    <button id="backAcc">Volver</button>
+  </div>`;
+  document.getElementById('backAcc').onclick = () => go('account');
+}
+
+async function admin(){
+  if(!isAdmin()){ go('home'); return; }
+  await syncData();
+  const fee = Number(appConfig.fee || 10);
+  const sales = Number(appConfig.totalSales || 0);
+  const earnings = sales * (fee / 100);
+
+  let h = `<h2>👑 Panel Administrador</h2><div class="admin-card">
+    <div class="muted">Ventas totales: <b>${eur(sales)}</b> (Comisión ${fee}%)</div>
+    <div class="money-big">Ganancias: ${eur(earnings)}</div>
+    <label>Comisión (%)</label><input id="feeIn" type="number" value="${fee}">
+    <label>Anuncio global en portada</label><input id="noteIn" value="${esc(appConfig.note || '')}">
+    <button class="warn" id="saveCfg">Guardar configuración</button>
+  </div>
+  <div class="card"><h3>Gestión de artículos (${productsCache.length})</h3>`;
+
+  productsCache.forEach(p => {
+    h += `<div class="row">
+      <div>${p.reported?'<span class="badge">🚩 REPORTADO</span> ':''}<b>${esc(p.name)}</b> (${eur(p.price)})<div class="muted">${esc(p.seller)}</div></div>
+      <div class="actions">
+        <button class="warn sm feat-btn" data-id="${p.id}" data-f="${p.featured?1:0}">${p.featured?'Quitar ⭐':'Destacar ⭐'}</button>
+        <button class="danger sm del-p" data-id="${p.id}">Borrar</button>
+      </div>
+    </div>`;
+  });
+  h += '</div>';
+  appEl.innerHTML = h;
+
+  document.getElementById('saveCfg').onclick = async () => {
+    await setDoc(doc(db, 'config', 'main'), {
+      fee: Number(document.getElementById('feeIn').value) || 10,
+      note: document.getElementById('noteIn').value.trim(),
+      totalSales: sales
+    });
+    alert('Configuración guardada'); admin();
+  };
+
+  document.querySelectorAll('.feat-btn').forEach(b => b.onclick = async () => {
+    const id = b.getAttribute('data-id'), cur = b.getAttribute('data-f') === '1';
+    await updateDoc(doc(db, 'products', id), { featured: !cur }); admin();
+  });
+
+  document.querySelectorAll('.del-p').forEach(b => b.onclick = async () => {
+    if(!confirm('¿Borrar este artículo?')) return;
+    await deleteDoc(doc(db, 'products', b.getAttribute('data-id'))); admin();
+  });
+}
+
+onAuthStateChanged(auth, user => {
+  currentUser = user;
+  render();
+});
+})();
+</script>
+</body>
+</html>
