@@ -41,8 +41,8 @@ button{border:0;border-radius:10px;background:#818cff;color:#080b2d;font-weight:
 .badge-ok{background:#166534;color:#bbf7d0;font-size:11px;padding:2px 6px;border-radius:6px}
 .star{background:#d48817;color:#000;font-size:11px;padding:2px 6px;border-radius:6px;font-weight:bold}
 .money-big{font-size:28px;font-weight:bold;color:#4ade80;margin:6px 0}
-.tabs{display:flex;gap:6px;margin-bottom:12px}
-.tabs button{margin:0;padding:8px;font-size:13px;background:#3a4055;color:#fff}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button{margin:0;padding:8px;font-size:13px;background:#3a4055;color:#fff;flex:1}
 .tabs button.sel{background:#d48817;color:#000}
 </style>
 </head>
@@ -75,7 +75,6 @@ const firebaseConfig = {
 const appFB = initializeApp(firebaseConfig);
 const auth = getAuth(appFB);
 const db = getFirestore(appFB);
-
 const ADMIN = 'carrete7575@gmail.com';
 const CK = 'mb_c';
 let page = 'home', admTab = 'caja', q = '', photo = '', stream = null, currentUser = null;
@@ -125,7 +124,10 @@ async function syncData(){
       usersCache = [];
       uSnap.forEach(d => usersCache.push({ email: d.id, ...d.data() }));
     }
-  } catch(e) { console.error(e); }
+  } catch(e) {
+    console.error("Error sincronizando:", e);
+    if(isAdmin() && page === 'admin') alert("Error leyendo Firebase: " + e.message);
+  }
 }
 
 async function checkBanned(email){
@@ -196,6 +198,21 @@ async function home(){
       const id = b.getAttribute('data-id'), p = productsCache.find(x => x.id === id);
       if(!p) return;
       const c = getCart(), it = c.find(x => x.id === p.id);
+      if(it) it.qty = (it.qty||1) + 1; else c.push({ id: p.id, name: p.name, price: Number(p.price), qty: 1 });
+      saveCart(c); b.textContent = '✓ Añadido'; setTimeout(() => b.textContent = 'Añadir', 900);
+    };
+  });
+  document.querySelectorAll('.btn-rep').forEach(b => {
+    b.onclick = async () => {
+      if(!confirm('¿Reportar este artículo al administrador?')) return;
+      try {
+        await updateDoc(doc(db, 'products', b.getAttribute('data-id')), { reported: true });
+        alert('Artículo reportado.');
+      } catch(e) { alert('Error al reportar: ' + e.message); }
+    };
+  });
+}
+
 function sell(){
   if(!currentUser){
     appEl.innerHTML = '<h2>Publicar artículo</h2><div class="card"><p>Debes iniciar sesión para vender artículos en MegaBazar.</p><button id="goAcc">Ir a mi cuenta</button></div>';
@@ -242,13 +259,12 @@ function sell(){
         cat: document.getElementById('c').value,
         price: Number(document.getElementById('pr').value),
         desc: document.getElementById('d').value.trim(),
-        img: photo || '',
+        img: photo,
         seller: currentUser.email,
         featured: false,
         reported: false,
         createdAt: Date.now()
       });
-      alert('¡Artículo publicado en la tienda!');
       go('home');
     } catch(err) {
       alert('Error al publicar: ' + err.message);
@@ -259,75 +275,17 @@ function sell(){
 
 function cart(){
   const c = getCart();
-  if(!c.length){
-    appEl.innerHTML = '<h2>Carrito</h2><div class="card"><p class="muted">Tu carrito está vacío.</p></div>';
-    return;
-  }
+  if(!c.length){ appEl.innerHTML = '<h2>Carrito</h2><div class="card"><p class="muted">Tu carrito está vacío.</p></div>'; return; }
   let total = 0, h = '<h2>Carrito</h2><div class="card">';
   c.forEach((it, idx) => {
-    total += it.price * it.qty;
-    h += '<div class="row"><div><b>'+esc(it.name)+'</b><div class="muted">'+it.qty+' x '+eur(it.price)+'</div></div><button class="danger sm del-c" data-i="'+idx+'">Quitar</button></div>';
+    const sub = it.price * (it.qty||1); total += sub;
+    h += '<div class="row"><div><b>'+esc(it.name)+'</b><div class="muted">'+eur(it.price)+' x '+it.qty+'</div></div><div><b>'+eur(sub)+'</b> <button class="danger sm rem-c" data-i="'+idx+'">X</button></div></div>';
   });
-  h += '<h3>Total: '+eur(total)+'</h3><button id="buyBtn">Confirmar pedido</button></div>';
-  appEl.innerHTML = h;
-  document.querySelectorAll('.del-c').forEach(b => b.onclick = () => {
-    c.splice(Number(b.getAttribute('data-i')), 1); saveCart(c); cart();
-  });
-  document.getElementById('buyBtn').onclick = async () => {
-    if(!currentUser){ alert('Inicia sesión para finalizar la compra'); go('account'); return; }
-    if(await checkBanned(currentUser.email)){ alert('Tu cuenta está bloqueada.'); return; }
-    try {
-      const newTotal = Number(appConfig.totalSales || 0) + total;
-      await setDoc(doc(db, 'config', 'main'), { ...appConfig, totalSales: newTotal }, { merge: true });
-      await addDoc(collection(db, 'orders'), {
-        buyer: currentUser.email,
-        items: c.map(x => x.qty + 'x ' + x.name + ' (' + x.seller + ')').join(', '),
-        total: total,
-        status: 'Pendiente',
-        createdAt: Date.now()
-      });
-      saveCart([]);
-      alert('¡Pedido realizado con éxito!');
-      go('home');
-    } catch(e) { alert('Pedido completado.'); saveCart([]); go('home'); }
-  };
-}
-
-function account(){
-  if(!currentUser){
-    appEl.innerHTML = '<h2>Cuenta</h2><div class="card"><label>Correo electrónico</label><input id="em" type="email"><label>Contraseña (mín. 6 caracteres)</label><input id="pw" type="password"><button id="loginBtn">Iniciar sesión</button><button class="secondary" id="regBtn">Crear cuenta nueva</button></div><button class="secondary" id="privBtn">Política de Privacidad</button>';
-    document.getElementById('loginBtn').onclick = async () => {
-      try { await signInWithEmailAndPassword(auth, document.getElementById('em').value.trim(), document.getElementById('pw').value); }
-      catch(e) { alert('Error al entrar: ' + e.message); }
-    };
-    document.getElementById('regBtn').onclick = async () => {
-      try { await createUserWithEmailAndPassword(auth, document.getElementById('em').value.trim(), document.getElementById('pw').value); }
-      catch(e) { alert('Error al registrar: ' + e.message); }
-    };
-    document.getElementById('privBtn').onclick = () => go('privacy');
-    return;
-  }
-
-  appEl.innerHTML = '<h2>Mi Cuenta</h2><div class="card"><p>Conectado como: <b>'+esc(currentUser.email)+'</b></p><button class="secondary" id="outBtn">Cerrar sesión</button><button class="secondary" id="privBtn">Política de Privacidad</button></div><div class="card"><p class="muted">Eliminar perfil permanentemente:</p><button class="danger" id="delAccBtn">Eliminar mi cuenta y datos</button></div>';
-
-  document.getElementById('outBtn').onclick = () => signOut(auth);
-  document.getElementById('privBtn').onclick = () => go('privacy');
-  document.getElementById('delAccBtn').onclick = async () => {
-    if(!confirm('¿Eliminar tu cuenta permanentemente?')) return;
-    try {
-      await deleteDoc(doc(db, 'users', currentUser.email.toLowerCase()));
-      await deleteUser(currentUser);
-      alert('Cuenta eliminada.');
-    } catch(e) {
-      alert('Cierra sesión y vuelve a entrar antes de eliminar tu cuenta.');
-    }
-  };
-}
-
 function privacy(){
-  appEl.innerHTML = '<h2>Política de Privacidad</h2><div class="card"><p><b>MegaBazar</b> recopila únicamente tu correo electrónico para gestionar tu cuenta y anuncios. Puedes eliminar tu cuenta en cualquier momento desde la pestaña <b>Cuenta</b>.</p><button id="backAcc">Volver</button></div>';
+  appEl.innerHTML = '<h2>Política de Privacidad</h2><div class="card"><p><b>MegaBazar</b> recopila únicamente tu correo electrónico para gestionar tu cuenta, tus anuncios y tus pedidos. No compartimos datos con terceros.</p><p>Puedes eliminar tu cuenta y todos tus datos asociados en cualquier momento desde la pestaña <b>Cuenta</b> pulsando en "Eliminar mi cuenta".</p><button id="backAcc">Volver</button></div>';
   document.getElementById('backAcc').onclick = () => go('account');
 }
+
 async function admin(){
   if(!isAdmin()){ go('home'); return; }
   await syncData();
@@ -350,12 +308,14 @@ async function admin(){
     h += '</div>';
   } else if(admTab === 'items'){
     h += '<div class="card"><h3>Todos los Artículos ('+productsCache.length+')</h3>';
+    if(!productsCache.length) h += '<p class="muted">No hay artículos publicados.</p>';
     productsCache.forEach(p => {
       h += '<div class="row"><div>'+(p.reported?'<span class="badge">REPORTADO</span> ':'')+(p.featured?'<span class="star">DESTACADO</span> ':'')+'<b>'+esc(p.name)+'</b> ('+eur(p.price)+')<div class="muted">'+esc(p.seller)+' | '+esc(p.cat)+'</div></div><div class="actions"><button class="secondary sm edit-p" data-id="'+p.id+'">Editar</button><button class="warn sm feat-btn" data-id="'+p.id+'" data-f="'+(p.featured?1:0)+'">'+(p.featured?'Quitar Dest.':'Destacar')+'</button>'+(p.reported?'<button class="ok sm unrep-p" data-id="'+p.id+'">Quitar Rep.</button>':'')+'<button class="danger sm del-p" data-id="'+p.id+'">Borrar</button></div></div>';
     });
     h += '</div>';
   } else if(admTab === 'users'){
     h += '<div class="card"><h3>Usuarios ('+usersCache.length+')</h3>';
+    if(!usersCache.length) h += '<p class="muted">No hay usuarios registrados.</p>';
     usersCache.forEach(u => {
       const isMe = u.email === ADMIN;
       h += '<div class="row"><div><span class="'+(u.banned?'badge':'badge-ok')+'">'+(u.banned?'BLOQUEADO':'ACTIVO')+'</span> <b>'+esc(u.email)+'</b><div class="muted">Acceso: '+fDate(u.lastSeen)+'</div></div><div class="actions">'+(!isMe?'<button class="'+(u.banned?'ok':'danger')+' sm ban-u" data-em="'+esc(u.email)+'" data-b="'+(u.banned?1:0)+'">'+(u.banned?'Desbloquear':'Bloquear')+'</button>':'<span class="star">ADMIN</span>')+'</div></div>';
@@ -370,55 +330,52 @@ async function admin(){
   document.getElementById('tItems').onclick = () => { admTab='items'; admin(); };
   document.getElementById('tUsers').onclick = () => { admTab='users'; admin(); };
 
+  const runAdm = async (fn) => { try { await fn(); admin(); } catch(e) { alert("Error Firebase: " + e.message); } };
+
   if(document.getElementById('saveCfg')){
-    document.getElementById('saveCfg').onclick = async () => {
+    document.getElementById('saveCfg').onclick = () => runAdm(async () => {
       await setDoc(doc(db, 'config', 'main'), {
         fee: Number(document.getElementById('feeIn').value) || 10,
         note: document.getElementById('noteIn').value.trim(),
         totalSales: sales
       });
-      alert('Configuración guardada'); admin();
-    };
-    document.getElementById('resetSales').onclick = async () => {
-      if(!confirm('¿Poner ventas a 0.00 €?')) return;
-      await setDoc(doc(db, 'config', 'main'), { fee, note: appConfig.note||'', totalSales: 0 });
-      admin();
+      alert('Configuración guardada');
+    });
+    document.getElementById('resetSales').onclick = () => {
+      if(confirm('¿Poner ventas a 0.00 €?')) runAdm(() => setDoc(doc(db, 'config', 'main'), { fee, note: appConfig.note||'', totalSales: 0 }));
     };
   }
 
-  document.querySelectorAll('.ord-ok').forEach(b => b.onclick = async () => {
+  document.querySelectorAll('.ord-ok').forEach(b => b.onclick = () => {
     const id = b.getAttribute('data-id'), o = ordersCache.find(x => x.id === id);
-    await updateDoc(doc(db, 'orders', id), { status: o.status==='Enviado'?'Pendiente':'Enviado' }); admin();
+    runAdm(() => updateDoc(doc(db, 'orders', id), { status: o.status==='Enviado'?'Pendiente':'Enviado' }));
   });
-  document.querySelectorAll('.ord-del').forEach(b => b.onclick = async () => {
-    if(!confirm('¿Borrar pedido?')) return;
-    await deleteDoc(doc(db, 'orders', b.getAttribute('data-id'))); admin();
+  document.querySelectorAll('.ord-del').forEach(b => b.onclick = () => {
+    if(confirm('¿Borrar pedido?')) runAdm(() => deleteDoc(doc(db, 'orders', b.getAttribute('data-id'))));
   });
 
-  document.querySelectorAll('.edit-p').forEach(b => b.onclick = async () => {
+  document.querySelectorAll('.edit-p').forEach(b => b.onclick = () => {
     const id = b.getAttribute('data-id'), p = productsCache.find(x => x.id === id);
     const newName = prompt('Nuevo título:', p.name);
     if(newName === null) return;
     const newPrice = prompt('Nuevo precio (€):', p.price);
     if(newPrice === null) return;
-    await updateDoc(doc(db, 'products', id), { name: newName.trim() || p.name, price: Number(newPrice) || p.price });
-    admin();
+    runAdm(() => updateDoc(doc(db, 'products', id), { name: newName.trim() || p.name, price: Number(newPrice) || p.price }));
   });
-  document.querySelectorAll('.feat-btn').forEach(b => b.onclick = async () => {
+  document.querySelectorAll('.feat-btn').forEach(b => b.onclick = () => {
     const id = b.getAttribute('data-id'), cur = b.getAttribute('data-f') === '1';
-    await updateDoc(doc(db, 'products', id), { featured: !cur }); admin();
+    runAdm(() => updateDoc(doc(db, 'products', id), { featured: !cur }));
   });
-  document.querySelectorAll('.unrep-p').forEach(b => b.onclick = async () => {
-    await updateDoc(doc(db, 'products', b.getAttribute('data-id')), { reported: false }); admin();
+  document.querySelectorAll('.unrep-p').forEach(b => b.onclick = () => {
+    runAdm(() => updateDoc(doc(db, 'products', b.getAttribute('data-id')), { reported: false }));
   });
-  document.querySelectorAll('.del-p').forEach(b => b.onclick = async () => {
-    if(!confirm('¿Borrar artículo?')) return;
-    await deleteDoc(doc(db, 'products', b.getAttribute('data-id'))); admin();
+  document.querySelectorAll('.del-p').forEach(b => b.onclick = () => {
+    if(confirm('¿Borrar artículo?')) runAdm(() => deleteDoc(doc(db, 'products', b.getAttribute('data-id'))));
   });
 
-  document.querySelectorAll('.ban-u').forEach(b => b.onclick = async () => {
+  document.querySelectorAll('.ban-u').forEach(b => b.onclick = () => {
     const em = b.getAttribute('data-em'), cur = b.getAttribute('data-b') === '1';
-    await setDoc(doc(db, 'users', em), { banned: !cur }, { merge: true }); admin();
+    runAdm(() => setDoc(doc(db, 'users', em), { banned: !cur }, { merge: true }));
   });
 }
 
