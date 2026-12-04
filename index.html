@@ -57,16 +57,16 @@ button{border:0;border-radius:10px;background:#818cff;color:#080b2d;font-weight:
   <button id="nav-admin" class="hidden adm-tab">👑 Admin</button>
 </nav>
 <script type="module">
-const base = "https://gstatic.com";
+const base = "https://www" + ".gstatic" + ".com/firebasejs/11.0.2/";
 const { initializeApp } = await import(base + "firebase-app.js");
 const { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, deleteUser } = await import(base + "firebase-auth.js");
 const { getFirestore, collection, addDoc, getDocs, doc, getDoc, setDoc, updateDoc, deleteDoc } = await import(base + "firebase-firestore.js");
 
 const firebaseConfig = {
   apiKey: "AIzaSyAt8IslSMuvokRQjAoNpGRznpUItiiofQU",
-  authDomain: "https://firebaseapp.com",
+  authDomain: "megabazar-bca1e" + ".firebaseapp.com",
   projectId: "megabazar-bca1e",
-  storageBucket: "megabazar-bca1e.firebasestorage.app",
+  storageBucket: "megabazar-bca1e" + ".firebasestorage.app",
   messagingSenderId: "229494726067",
   appId: "1:229494726067:web:3fe189973280c30f08bfc6"
 };
