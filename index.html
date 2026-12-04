@@ -56,18 +56,17 @@ button{border:0;border-radius:10px;background:#818cff;color:#080b2d;font-weight:
   <button id="nav-account">Cuenta</button>
   <button id="nav-admin" class="hidden adm-tab">👑 Admin</button>
 </nav>
-
 <script type="module">
-const base = "https://www" + ".gstatic" + ".com/firebasejs/11.0.2/";
+const base = "https://gstatic.com";
 const { initializeApp } = await import(base + "firebase-app.js");
 const { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, deleteUser } = await import(base + "firebase-auth.js");
 const { getFirestore, collection, addDoc, getDocs, doc, getDoc, setDoc, updateDoc, deleteDoc } = await import(base + "firebase-firestore.js");
 
 const firebaseConfig = {
   apiKey: "AIzaSyAt8IslSMuvokRQjAoNpGRznpUItiiofQU",
-  authDomain: "megabazar-bca1e" + ".firebaseapp.com",
+  authDomain: "https://firebaseapp.com",
   projectId: "megabazar-bca1e",
-  storageBucket: "megabazar-bca1e" + ".firebasestorage.app",
+  storageBucket: "megabazar-bca1e.firebasestorage.app",
   messagingSenderId: "229494726067",
   appId: "1:229494726067:web:3fe189973280c30f08bfc6"
 };
@@ -75,6 +74,7 @@ const firebaseConfig = {
 const appFB = initializeApp(firebaseConfig);
 const auth = getAuth(appFB);
 const db = getFirestore(appFB);
+
 const ADMIN = 'carrete7575@gmail.com';
 const CK = 'mb_c';
 let page = 'home', admTab = 'caja', q = '', photo = '', stream = null, currentUser = null;
@@ -93,6 +93,7 @@ function updateCartBadge(){
   let tq = 0; getCart().forEach(x => tq += Number(x.qty||1));
   document.getElementById('cnt').textContent = tq;
 }
+
 function compressImg(dataUrl, callback){
   const img = new Image();
   img.onload = () => {
@@ -211,7 +212,6 @@ async function home(){
     };
   });
 }
-
 function sell(){
   if(!currentUser){
     appEl.innerHTML = '<h2>Publicar artículo</h2><div class="card"><p>Debes iniciar sesión para vender artículos en MegaBazar.</p><button id="goAcc">Ir a mi cuenta</button></div>';
@@ -282,174 +282,6 @@ function sell(){
   };
 }
 
-  img.src = dataUrl;
-}
-
-async function syncData(){
-  try {
-    const cfgSnap = await getDoc(doc(db, 'config', 'main'));
-    if(cfgSnap.exists()) appConfig = { ...appConfig, ...cfgSnap.data() };
-    const snap = await getDocs(collection(db, 'products'));
-    productsCache = [];
-    snap.forEach(d => productsCache.push({ id: d.id, ...d.data() }));
-    if(isAdmin()){
-      const oSnap = await getDocs(collection(db, 'orders'));
-      ordersCache = [];
-      oSnap.forEach(d => ordersCache.push({ id: d.id, ...d.data() }));
-      ordersCache.sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
-      const uSnap = await getDocs(collection(db, 'users'));
-      usersCache = [];
-      uSnap.forEach(d => usersCache.push({ email: d.id, ...d.data() }));
-    }
-  } catch(e) {
-    console.error("Error sincronizando:", e);
-    if(isAdmin() && page === 'admin') alert("Error leyendo Firebase: " + e.message);
-  }
-}
-
-async function checkBanned(email){
-  try {
-    const uSnap = await getDoc(doc(db, 'users', email.toLowerCase()));
-    return uSnap.exists() && uSnap.data().banned === true;
-  } catch(e) { return false; }
-}
-
-function updateAdminUI(){
-  const admBtn = document.getElementById('nav-admin');
-  const badge = document.getElementById('roleBadge');
-  if(isAdmin()){
-    admBtn.classList.remove('hidden');
-    badge.innerHTML = '<span class="star">👑 ADMIN</span>';
-  } else {
-    admBtn.classList.add('hidden');
-    badge.innerHTML = '';
-  }
-}
-
-function go(p){
-  stopCam(); page = p;
-  ['home','sell','cart','account','admin'].forEach(id => {
-    const el = document.getElementById('nav-'+id);
-    if(el) el.classList.toggle('active', p === id);
-  });
-  updateAdminUI();
-  render();
-}
-
-document.getElementById('nav-home').onclick = () => go('home');
-document.getElementById('nav-sell').onclick = () => go('sell');
-document.getElementById('nav-cart').onclick = () => go('cart');
-document.getElementById('nav-account').onclick = () => go('account');
-document.getElementById('nav-admin').onclick = () => go('admin');
-document.getElementById('search').oninput = (e) => { q = e.target.value.toLowerCase(); if(page!=='home') go('home'); else render(); };
-
-async function render(){
-  updateAdminUI();
-  updateCartBadge();
-  if(page==='home') await home();
-  else if(page==='sell') sell();
-  else if(page==='cart') cart();
-  else if(page==='account') account();
-  else if(page==='privacy') privacy();
-  else if(page==='admin') await admin();
-}
-
-async function home(){
-  await syncData();
-  let list = productsCache.filter(p => (p.name+' '+p.cat+' '+(p.desc||'')).toLowerCase().indexOf(q) >= 0);
-  list.sort((a,b) => (b.featured?1:0) - (a.featured?1:0));
-  let h = (appConfig.note ? '<div class="banner">📢 '+esc(appConfig.note)+'</div>' : '') + '<h2>Artículos</h2>';
-  if(!list.length){
-    h += '<div class="card"><p class="muted">No hay artículos todavía.</p><button id="bSell">Publicar el primero</button></div>';
-  } else {
-    h += '<div class="grid">';
-    list.forEach(p => {
-      h += '<div class="product"><img src="'+(p.img||'')+'" alt="'+esc(p.name)+'"><div class="info">'+(p.featured?'<span class="star">⭐ DESTACADO</span><br>':'')+'<b>'+esc(p.name)+'</b><div class="muted">'+esc(p.cat)+'</div><div class="price">'+eur(p.price)+'</div><button class="btn-add" data-id="'+p.id+'">Añadir</button><button class="secondary btn-rep" data-id="'+p.id+'">🚩 Reportar</button></div></div>';
-    });
-    h += '</div>';
-  }
-  appEl.innerHTML = h;
-  if(document.getElementById('bSell')) document.getElementById('bSell').onclick = () => go('sell');
-  document.querySelectorAll('.btn-add').forEach(b => {
-    b.onclick = () => {
-      const id = b.getAttribute('data-id'), p = productsCache.find(x => x.id === id);
-      if(!p) return;
-      const c = getCart(), it = c.find(x => x.id === p.id);
-      if(it) it.qty = (it.qty||1) + 1; else c.push({ id: p.id, name: p.name, price: Number(p.price), qty: 1 });
-      saveCart(c); b.textContent = '✓ Añadido'; setTimeout(() => b.textContent = 'Añadir', 900);
-    };
-  });
-  document.querySelectorAll('.btn-rep').forEach(b => {
-    b.onclick = async () => {
-      if(!confirm('¿Reportar este artículo al administrador?')) return;
-      try {
-        await updateDoc(doc(db, 'products', b.getAttribute('data-id')), { reported: true });
-        alert('Artículo reportado.');
-      } catch(e) { alert('Error al reportar: ' + e.message); }
-    };
-  });
-}
-
-function sell(){
-  if(!currentUser){
-    appEl.innerHTML = '<h2>Publicar artículo</h2><div class="card"><p>Debes iniciar sesión para vender artículos en MegaBazar.</p><button id="goAcc">Ir a mi cuenta</button></div>';
-    document.getElementById('goAcc').onclick = () => go('account');
-    return;
-  }
-  photo = '';
-  appEl.innerHTML = '<h2>Publicar artículo</h2><div class="card"><form id="f"><label>Nombre del artículo</label><input id="n" required><label>Categoría</label><select id="c"><option>Moda</option><option>Electrónica</option><option>Hogar</option><option>Deportes</option><option>Otros</option></select><label>Precio (€)</label><input id="pr" type="number" step="0.01" min="0.5" required><label>Descripción</label><textarea id="d" rows="3"></textarea><label>Foto del artículo</label><input id="fileIn" type="file" accept="image/*"><button type="button" class="secondary" id="camBtn">📷 Usar cámara</button><video id="vid" class="hidden" autoplay playsinline></video><button type="button" class="warn hidden" id="snapBtn">Capturar foto</button><img id="prev" class="preview hidden"><button type="submit" id="subBtn">Publicar artículo</button></form></div>';
-
-  document.getElementById('fileIn').onchange = (e) => {
-    const file = e.target.files[0]; if(!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => compressImg(ev.target.result, (res) => {
-      photo = res; const prev = document.getElementById('prev'); prev.src = photo; prev.classList.remove('hidden');
-    });
-    reader.readAsDataURL(file);
-  };
-
-  document.getElementById('camBtn').onclick = async () => {
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-      const v = document.getElementById('vid'); v.srcObject = stream; v.classList.remove('hidden');
-      document.getElementById('snapBtn').classList.remove('hidden');
-    } catch(e) { alert('No se pudo abrir la cámara'); }
-  };
-
-  document.getElementById('snapBtn').onclick = () => {
-    const v = document.getElementById('vid'), c = document.createElement('canvas');
-    c.width = v.videoWidth; c.height = v.videoHeight;
-    c.getContext('2d').drawImage(v, 0, 0);
-    compressImg(c.toDataURL('image/jpeg'), (res) => {
-      photo = res; const prev = document.getElementById('prev'); prev.src = photo; prev.classList.remove('hidden');
-      stopCam(); v.classList.add('hidden'); document.getElementById('snapBtn').classList.add('hidden');
-    });
-  };
-
-  document.getElementById('f').onsubmit = async (e) => {
-    e.preventDefault();
-    if(await checkBanned(currentUser.email)){ alert('Tu cuenta está bloqueada por el administrador.'); return; }
-    const btn = document.getElementById('subBtn'); btn.disabled = true; btn.textContent = 'Publicando...';
-    try {
-      await addDoc(collection(db, 'products'), {
-        name: document.getElementById('n').value.trim(),
-        cat: document.getElementById('c').value,
-        price: Number(document.getElementById('pr').value),
-        desc: document.getElementById('d').value.trim(),
-        img: photo,
-        seller: currentUser.email,
-        featured: false,
-        reported: false,
-        createdAt: Date.now()
-      });
-      go('home');
-    } catch(err) {
-      alert('Error al publicar: ' + err.message);
-      btn.disabled = false; btn.textContent = 'Publicar artículo';
-    }
-  };
-}
-
 function cart(){
   const c = getCart();
   if(!c.length){ appEl.innerHTML = '<h2>Carrito</h2><div class="card"><p class="muted">Tu carrito está vacío.</p></div>'; return; }
@@ -458,6 +290,72 @@ function cart(){
     const sub = it.price * (it.qty||1); total += sub;
     h += '<div class="row"><div><b>'+esc(it.name)+'</b><div class="muted">'+eur(it.price)+' x '+it.qty+'</div></div><div><b>'+eur(sub)+'</b> <button class="danger sm rem-c" data-i="'+idx+'">X</button></div></div>';
   });
+  h += '<h3>Total: '+eur(total)+'</h3><button id="buyBtn">Finalizar compra</button></div>';
+  appEl.innerHTML = h;
+
+  document.querySelectorAll('.rem-c').forEach(b => b.onclick = () => {
+    c.splice(Number(b.getAttribute('data-i')), 1); saveCart(c); cart();
+  });
+
+  document.getElementById('buyBtn').onclick = async () => {
+    if(!currentUser){ alert('Inicia sesión en Cuenta para comprar.'); go('account'); return; }
+    if(await checkBanned(currentUser.email)){ alert('Tu cuenta está bloqueada.'); return; }
+    const btn = document.getElementById('buyBtn'); btn.disabled = true; btn.textContent = 'Procesando...';
+    try {
+      const itemsText = c.map(x => x.qty + 'x ' + x.name).join(', ');
+      await addDoc(collection(db, 'orders'), { buyer: currentUser.email, items: itemsText, total: total, status: 'Pendiente', createdAt: Date.now() });
+      const newSales = Number(appConfig.totalSales || 0) + total;
+      await setDoc(doc(db, 'config', 'main'), { totalSales: newSales }, { merge: true });
+      saveCart([]);
+      alert('¡Pedido realizado con éxito!');
+      go('home');
+    } catch(err) {
+      alert('Error al comprar: ' + err.message);
+      btn.disabled = false; btn.textContent = 'Finalizar compra';
+    }
+  };
+}
+
+function account(){
+  if(!currentUser){
+    appEl.innerHTML = '<h2>Cuenta</h2><div class="card"><label>Correo electrónico</label><input id="em" type="email"><label>Contraseña</label><input id="pw" type="password"><button id="logBtn">Iniciar sesión</button><button class="secondary" id="regBtn">Crear cuenta nueva</button><p class="muted" style="margin-top:14px;text-align:center"><a href="#" id="privLnk" style="color:#818cff">Política de privacidad</a></p></div>';
+    document.getElementById('privLnk').onclick = (e) => { e.preventDefault(); go('privacy'); };
+    document.getElementById('logBtn').onclick = async () => {
+      try { await signInWithEmailAndPassword(auth, document.getElementById('em').value.trim(), document.getElementById('pw').value); }
+      catch(e) { alert('Error: ' + e.message); }
+    };
+    document.getElementById('regBtn').onclick = async () => {
+      try { await createUserWithEmailAndPassword(auth, document.getElementById('em').value.trim(), document.getElementById('pw').value); }
+      catch(e) { alert('Error: ' + e.message); }
+    };
+    return;
+  }
+  const myItems = productsCache.filter(p => p.seller === currentUser.email);
+  let h = '<h2>Mi Cuenta</h2><div class="card"><p>Sesión iniciada como: <b>'+esc(currentUser.email)+'</b></p>'+(isAdmin()?'<button class="warn" id="goAdmBtn">👑 Abrir Panel Administrador</button>':'')+'<button class="secondary" id="outBtn">Cerrar sesión</button><button class="secondary" id="privBtn">Política de privacidad</button><button class="danger" id="delAccBtn">Eliminar mi cuenta</button></div><div class="card"><h3>Mis artículos publicados ('+myItems.length+')</h3>';
+  if(!myItems.length) h += '<p class="muted">No has publicado artículos todavía.</p>';
+  myItems.forEach(p => {
+    h += '<div class="row"><span><b>'+esc(p.name)+'</b> ('+eur(p.price)+')</span><button class="danger sm my-del" data-id="'+p.id+'">Borrar</button></div>';
+  });
+  h += '</div>';
+  appEl.innerHTML = h;
+
+  if(document.getElementById('goAdmBtn')) document.getElementById('goAdmBtn').onclick = () => go('admin');
+  document.getElementById('outBtn').onclick = () => signOut(auth);
+  document.getElementById('privBtn').onclick = () => go('privacy');
+  document.querySelectorAll('.my-del').forEach(b => b.onclick = async () => {
+    if(!confirm('¿Borrar tu artículo?')) return;
+    await deleteDoc(doc(db, 'products', b.getAttribute('data-id'))); render();
+  });
+  document.getElementById('delAccBtn').onclick = async () => {
+    if(!confirm('¿Seguro que deseas eliminar tu cuenta permanentemente?')) return;
+    try {
+      await deleteUser(currentUser);
+      alert('Cuenta eliminada.');
+    } catch(e) {
+      alert('Cierra sesión y vuelve a entrar antes de eliminar tu cuenta.');
+    }
+  };
+}
 function privacy(){
   appEl.innerHTML = '<h2>Política de Privacidad</h2><div class="card"><p><b>MegaBazar</b> recopila únicamente tu correo electrónico para gestionar tu cuenta, tus anuncios y tus pedidos. No compartimos datos con terceros.</p><p>Puedes eliminar tu cuenta y todos tus datos asociados en cualquier momento desde la pestaña <b>Cuenta</b> pulsando en "Eliminar mi cuenta".</p><button id="backAcc">Volver</button></div>';
   document.getElementById('backAcc').onclick = () => go('account');
