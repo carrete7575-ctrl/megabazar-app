@@ -93,7 +93,6 @@ function updateCartBadge(){
   let tq = 0; getCart().forEach(x => tq += Number(x.qty||1));
   document.getElementById('cnt').textContent = tq;
 }
-
 function compressImg(dataUrl, callback){
   const img = new Image();
   img.onload = () => {
@@ -105,6 +104,184 @@ function compressImg(dataUrl, callback){
     canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
     callback(canvas.toDataURL('image/jpeg', 0.65));
   };
+  img.src = dataUrl;
+}
+
+async function syncData(){
+  try {
+    const cfgSnap = await getDoc(doc(db, 'config', 'main'));
+    if(cfgSnap.exists()) appConfig = { ...appConfig, ...cfgSnap.data() };
+    const snap = await getDocs(collection(db, 'products'));
+    productsCache = [];
+    snap.forEach(d => productsCache.push({ id: d.id, ...d.data() }));
+    if(isAdmin()){
+      const oSnap = await getDocs(collection(db, 'orders'));
+      ordersCache = [];
+      oSnap.forEach(d => ordersCache.push({ id: d.id, ...d.data() }));
+      ordersCache.sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+      const uSnap = await getDocs(collection(db, 'users'));
+      usersCache = [];
+      uSnap.forEach(d => usersCache.push({ email: d.id, ...d.data() }));
+    }
+  } catch(e) {
+    console.error("Error sincronizando:", e);
+    if(isAdmin() && page === 'admin') alert("Error leyendo Firebase: " + e.message);
+  }
+}
+
+async function checkBanned(email){
+  try {
+    const uSnap = await getDoc(doc(db, 'users', email.toLowerCase()));
+    return uSnap.exists() && uSnap.data().banned === true;
+  } catch(e) { return false; }
+}
+
+function updateAdminUI(){
+  const admBtn = document.getElementById('nav-admin');
+  const badge = document.getElementById('roleBadge');
+  if(isAdmin()){
+    admBtn.classList.remove('hidden');
+    badge.innerHTML = '<span class="star">👑 ADMIN</span>';
+  } else {
+    admBtn.classList.add('hidden');
+    badge.innerHTML = '';
+  }
+}
+
+function go(p){
+  stopCam(); page = p;
+  ['home','sell','cart','account','admin'].forEach(id => {
+    const el = document.getElementById('nav-'+id);
+    if(el) el.classList.toggle('active', p === id);
+  });
+  updateAdminUI();
+  render();
+}
+
+document.getElementById('nav-home').onclick = () => go('home');
+document.getElementById('nav-sell').onclick = () => go('sell');
+document.getElementById('nav-cart').onclick = () => go('cart');
+document.getElementById('nav-account').onclick = () => go('account');
+document.getElementById('nav-admin').onclick = () => go('admin');
+document.getElementById('search').oninput = (e) => { q = e.target.value.toLowerCase(); if(page!=='home') go('home'); else render(); };
+
+async function render(){
+  updateAdminUI();
+  updateCartBadge();
+  if(page==='home') await home();
+  else if(page==='sell') sell();
+  else if(page==='cart') cart();
+  else if(page==='account') account();
+  else if(page==='privacy') privacy();
+  else if(page==='admin') await admin();
+}
+
+async function home(){
+  await syncData();
+  let list = productsCache.filter(p => (p.name+' '+p.cat+' '+(p.desc||'')).toLowerCase().indexOf(q) >= 0);
+  list.sort((a,b) => (b.featured?1:0) - (a.featured?1:0));
+  let h = (appConfig.note ? '<div class="banner">📢 '+esc(appConfig.note)+'</div>' : '') + '<h2>Artículos</h2>';
+  if(!list.length){
+    h += '<div class="card"><p class="muted">No hay artículos todavía.</p><button id="bSell">Publicar el primero</button></div>';
+  } else {
+    h += '<div class="grid">';
+    list.forEach(p => {
+      h += '<div class="product"><img src="'+(p.img||'')+'" alt="'+esc(p.name)+'"><div class="info">'+(p.featured?'<span class="star">⭐ DESTACADO</span><br>':'')+'<b>'+esc(p.name)+'</b><div class="muted">'+esc(p.cat)+'</div><div class="price">'+eur(p.price)+'</div><button class="btn-add" data-id="'+p.id+'">Añadir</button><button class="secondary btn-rep" data-id="'+p.id+'">🚩 Reportar</button></div></div>';
+    });
+    h += '</div>';
+  }
+  appEl.innerHTML = h;
+  if(document.getElementById('bSell')) document.getElementById('bSell').onclick = () => go('sell');
+  document.querySelectorAll('.btn-add').forEach(b => {
+    b.onclick = () => {
+      const id = b.getAttribute('data-id'), p = productsCache.find(x => x.id === id);
+      if(!p) return;
+      const c = getCart(), it = c.find(x => x.id === p.id);
+      if(it) it.qty = (it.qty||1) + 1; else c.push({ id: p.id, name: p.name, price: Number(p.price), qty: 1 });
+      saveCart(c); b.textContent = '✓ Añadido'; setTimeout(() => b.textContent = 'Añadir', 900);
+    };
+  });
+  document.querySelectorAll('.btn-rep').forEach(b => {
+    b.onclick = async () => {
+      if(!confirm('¿Reportar este artículo al administrador?')) return;
+      try {
+        await updateDoc(doc(db, 'products', b.getAttribute('data-id')), { reported: true });
+        alert('Artículo reportado.');
+      } catch(e) { alert('Error al reportar: ' + e.message); }
+    };
+  });
+}
+
+function sell(){
+  if(!currentUser){
+    appEl.innerHTML = '<h2>Publicar artículo</h2><div class="card"><p>Debes iniciar sesión para vender artículos en MegaBazar.</p><button id="goAcc">Ir a mi cuenta</button></div>';
+    document.getElementById('goAcc').onclick = () => go('account');
+    return;
+  }
+  photo = '';
+  appEl.innerHTML = '<h2>Publicar artículo</h2><div class="card"><form id="f"><label>Nombre del artículo</label><input id="n" required><label>Categoría</label><select id="c"><option>Moda</option><option>Electrónica</option><option>Hogar</option><option>Deportes</option><option>Otros</option></select><label>¿Cuánto quieres ganar tú? (€)</label><input id="pr" type="number" step="0.01" min="0.5" required><div id="calcBox" class="banner" style="margin-top:8px">Precio final para el comprador: <b>0.00 €</b></div><label>Descripción</label><textarea id="d" rows="3"></textarea><label>Foto del artículo</label><input id="fileIn" type="file" accept="image/*"><button type="button" class="secondary" id="camBtn">📷 Usar cámara</button><video id="vid" class="hidden" autoplay playsinline></video><button type="button" class="warn hidden" id="snapBtn">Capturar foto</button><img id="prev" class="preview hidden"><button type="submit" id="subBtn">Publicar artículo</button></form></div>';
+
+  const calcFinal = (v) => v > 0 ? Number(((v + 0.25) / 0.885).toFixed(2)) : 0;
+
+  document.getElementById('pr').oninput = (e) => {
+    const net = Number(e.target.value) || 0;
+    document.getElementById('calcBox').innerHTML = 'Precio final para el comprador: <b>' + eur(calcFinal(net)) + '</b>';
+  };
+
+  document.getElementById('fileIn').onchange = (e) => {
+    const file = e.target.files[0]; if(!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => compressImg(ev.target.result, (res) => {
+      photo = res; const prev = document.getElementById('prev'); prev.src = photo; prev.classList.remove('hidden');
+    });
+    reader.readAsDataURL(file);
+  };
+
+  document.getElementById('camBtn').onclick = async () => {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      const v = document.getElementById('vid'); v.srcObject = stream; v.classList.remove('hidden');
+      document.getElementById('snapBtn').classList.remove('hidden');
+    } catch(e) { alert('No se pudo abrir la cámara'); }
+  };
+
+  document.getElementById('snapBtn').onclick = () => {
+    const v = document.getElementById('vid'), c = document.createElement('canvas');
+    c.width = v.videoWidth; c.height = v.videoHeight;
+    c.getContext('2d').drawImage(v, 0, 0);
+    compressImg(c.toDataURL('image/jpeg'), (res) => {
+      photo = res; const prev = document.getElementById('prev'); prev.src = photo; prev.classList.remove('hidden');
+      stopCam(); v.classList.add('hidden'); document.getElementById('snapBtn').classList.add('hidden');
+    });
+  };
+
+  document.getElementById('f').onsubmit = async (e) => {
+    e.preventDefault();
+    if(await checkBanned(currentUser.email)){ alert('Tu cuenta está bloqueada por el administrador.'); return; }
+    const btn = document.getElementById('subBtn'); btn.disabled = true; btn.textContent = 'Publicando...';
+    const sellerNet = Number(document.getElementById('pr').value);
+    const finalPrice = calcFinal(sellerNet);
+    try {
+      await addDoc(collection(db, 'products'), {
+        name: document.getElementById('n').value.trim(),
+        cat: document.getElementById('c').value,
+        sellerPrice: sellerNet,
+        price: finalPrice,
+        desc: document.getElementById('d').value.trim(),
+        img: photo,
+        seller: currentUser.email,
+        featured: false,
+        reported: false,
+        createdAt: Date.now()
+      });
+      go('home');
+    } catch(err) {
+      alert('Error al publicar: ' + err.message);
+      btn.disabled = false; btn.textContent = 'Publicar artículo';
+    }
+  };
+}
+
   img.src = dataUrl;
 }
 
