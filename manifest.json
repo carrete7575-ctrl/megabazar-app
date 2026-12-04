@@ -1,6 +1,7 @@
 {
   "name": "MegaBazar",
   "short_name": "MegaBazar",
+  "description": "Compra, vende y descubre artículos en MegaBazar.",
   "start_url": "/megabazar-app/",
   "scope": "/megabazar-app/",
   "display": "standalone",
@@ -9,9 +10,15 @@
   "icons": [
     {
       "src": "icon-512.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
