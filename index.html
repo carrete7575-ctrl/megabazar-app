@@ -167,12 +167,14 @@ async function syncData(){
     const rSnap = await getDocs(collection(db, 'reviews'));
     reviewsCache = [];
     rSnap.forEach(d => reviewsCache.push({ id: d.id, ...d.data() }));
+        const oSnap = await getDocs(collection(db, 'orders'));
+    ordersCache = [];
+    oSnap.forEach(d => ordersCache.push({ id: d.id, ...d.data() }));
+    ordersCache.sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
     if(isAdmin()){
-      const oSnap = await getDocs(collection(db, 'orders'));
-      ordersCache = [];
-      oSnap.forEach(d => ordersCache.push({ id: d.id, ...d.data() }));
-      ordersCache.sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
       const uSnap = await getDocs(collection(db, 'users'));
+
+      
       usersCache = [];
       uSnap.forEach(d => usersCache.push({ email: d.id, ...d.data() }));
     }
@@ -427,8 +429,13 @@ function cart(){
     if(await checkBanned(currentUser.email)){ alert('Tu cuenta está bloqueada.'); return; }
     const btn = document.getElementById('buyBtn'); btn.disabled = true; btn.textContent = 'Procesando...';
     try {
+           const addr = prompt('Escribe tu dirección completa de envío (Calle, número, CP, ciudad):');
+      if(!addr || !addr.trim()){ btn.disabled = false; btn.textContent = 'Finalizar compra'; return; }
+      const firstProd = productsCache.find(p => p.id === c[0].id);
+      const sellerEmail = firstProd ? (firstProd.seller || '') : '';
       const itemsText = c.map(x => x.qty + 'x ' + x.name).join(', ');
-      await addDoc(collection(db, 'orders'), { buyer: currentUser.email, items: itemsText, total: total, status: 'Pendiente', createdAt: Date.now() });
+      await addDoc(collection(db, 'orders'), { buyer: currentUser.email, seller: sellerEmail, address: addr.trim(), items: itemsText, total: total, status: 'Pendiente', carrier: '', tracking: '', createdAt: Date.now() });
+
       const newSales = Number(appConfig.totalSales || 0) + total;
       await setDoc(doc(db, 'config', 'main'), { totalSales: newSales }, { merge: true });
       saveCart([]);
@@ -460,6 +467,32 @@ function account(){
   if(!myItems.length) h += '<p class="muted">No has publicado artículos todavía.</p>';
   myItems.forEach(p => {
     h += '<div class="row"><span><b>'+esc(p.name)+'</b> ('+eur(p.price)+')</span><button class="danger sm my-del" data-id="'+p.id+'">Borrar</button></div>';
+   const myItems = productsCache.filter(p => p.seller === currentUser.email);
+  const mySales = ordersCache.filter(o => o.seller === currentUser.email);
+  const myPurchases = ordersCache.filter(o => o.buyer === currentUser.email);
+
+  let h = '<h2>Mi Cuenta</h2><div class="card"><p>Sesión iniciada como: <b>'+esc(currentUser.email)+'</b></p>'+(isAdmin()?'<button class="warn" id="goAdmBtn">👑 Abrir Panel Administrador</button>':'')+'<button class="secondary" id="outBtn">Cerrar sesión</button><button class="secondary" id="privBtn">Política de privacidad</button><button class="danger" id="delAccBtn">Eliminar mi cuenta</button></div>';
+
+  h += '<div class="card"><h3>📦 Mis Ventas - Envíos a realizar ('+mySales.length+')</h3>';
+  if(!mySales.length) h += '<p class="muted">Aún no has vendido ningún artículo.</p>';
+  mySales.forEach(o => {
+    const isEnv = o.status === 'Enviado';
+    h += '<div class="row"><div><span class="'+(isEnv?'badge-ok':'badge')+'">'+esc(o.status)+'</span> <b>'+esc(o.items)+'</b> ('+eur(o.total)+')<div class="muted">Comprador: '+esc(o.buyer)+'</div>'+(o.address?'<div class="muted">📍 Enviar a: <b>'+esc(o.address)+'</b></div>':'')+(o.carrier?'<div class="muted">🚚 Transporte: <b>'+esc(o.carrier)+'</b>'+(o.tracking?' | Seg: '+esc(o.tracking):'')+'</div>':'')+'</div><button class="ok sm ship-btn" data-id="'+o.id+'">🚚 Poner transporte</button></div>';
+  });
+  h += '</div>';
+
+  h += '<div class="card"><h3>🛍️ Mis Compras ('+myPurchases.length+')</h3>';
+  if(!myPurchases.length) h += '<p class="muted">No has realizado compras todavía.</p>';
+  myPurchases.forEach(o => {
+    const isEnv = o.status === 'Enviado';
+    h += '<div class="row"><div><span class="'+(isEnv?'badge-ok':'badge')+'">'+esc(o.status)+'</span> <b>'+esc(o.items)+'</b> ('+eur(o.total)+')<div class="muted">Vendedor: '+esc(o.seller||'MegaBazar')+'</div>'+(o.carrier?'<div class="muted">🚚 Transporte: <b>'+esc(o.carrier)+'</b>'+(o.tracking?' | Seg: <b>'+esc(o.tracking)+'</b>':''):'<div class="muted">Esperando envío del vendedor</div>')+'</div></div>';
+  });
+  h += '</div>';
+
+  h += '<div class="card"><h3>🏷️ Mis artículos publicados ('+myItems.length+')</h3>';
+  if(!myItems.length) h += '<p class="muted">No has publicado artículos todavía.</p>';
+  myItems.forEach(p => {
+    h += '<div class="row"><span><b>'+esc(p.name)+'</b> ('+eur(p.price)+')</span><button class="danger sm my-del" data-id="'+p.id+'">Borrar</button></div>';
   });
   h += '</div>';
   appEl.innerHTML = h;
@@ -467,6 +500,17 @@ function account(){
   if(document.getElementById('goAdmBtn')) document.getElementById('goAdmBtn').onclick = () => go('admin');
   document.getElementById('outBtn').onclick = () => signOut(auth);
   document.getElementById('privBtn').onclick = () => go('privacy');
+  document.querySelectorAll('.ship-btn').forEach(b => b.onclick = async () => {
+    const id = b.getAttribute('data-id');
+    const carrier = prompt('¿Qué empresa de transporte lo lleva? (Ej: Correos, SEUR, GLS, InPost):');
+    if(!carrier || !carrier.trim()) return;
+    const tracking = prompt('Número de seguimiento (opcional):') || '';
+    try {
+      await updateDoc(doc(db, 'orders', id), { status: 'Enviado', carrier: carrier.trim(), tracking: tracking.trim() });
+      await syncData();
+      account();
+    } catch(e) { alert('Error: ' + e.message); }
+  });
   document.querySelectorAll('.my-del').forEach(b => b.onclick = async () => {
     if(!confirm('¿Borrar tu artículo?')) return;
     await deleteDoc(doc(db, 'products', b.getAttribute('data-id'))); render();
@@ -482,10 +526,7 @@ function account(){
       alert('Cierra sesión y vuelve a entrar antes de eliminar tu cuenta.');
     }
   };
-}
-function privacy(){
-  appEl.innerHTML = '<h2>Política de Privacidad</h2><div class="card"><p><b>MegaBazar</b> recopila únicamente tu correo electrónico para gestionar tu cuenta, tus anuncios y tus pedidos. No compartimos datos con terceros.</p><p>Puedes eliminar tu cuenta y todos tus datos asociados en cualquier momento desde la pestaña <b>Cuenta</b> pulsando en "Eliminar mi cuenta".</p><button id="backAcc">Volver</button></div>';
-  document.getElementById('backAcc').onclick = () => go('account');
+
 }
 
 async function admin(){
