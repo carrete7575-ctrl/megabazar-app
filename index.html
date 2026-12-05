@@ -9,14 +9,17 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#111318;color:#edf0ff;font:16px Arial,sans-serif;padding-bottom:90px}
-header{background:#080b2d;padding:16px;position:sticky;top:0;z-index:5}
-.brand{font-size:26px;font-weight:bold;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+header{background:#080b2d;padding:14px 16px;position:sticky;top:0;z-index:5}
+.brand{font-size:24px;font-weight:bold;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.top-filters{display:flex;gap:6px}
+.top-filters input{flex:2}
+.top-filters select{flex:1}
 main{padding:16px;max-width:850px;margin:auto}
 .card{background:#1d2230;border:1px solid #3a4055;border-radius:16px;padding:16px;margin:14px 0}
 .admin-card{background:#252218;border:2px solid #d48817;border-radius:16px;padding:16px;margin:14px 0}
 .banner{background:#2d3561;border:1px solid #818cff;padding:12px;border-radius:12px;margin-bottom:14px;font-size:14px}
 label{display:block;margin:12px 0 6px;font-weight:bold}
-input,select,textarea{width:100%;padding:12px;border:1px solid #555b70;border-radius:10px;background:#292929;color:#fff;font:inherit}
+input,select,textarea{width:100%;padding:11px;border:1px solid #555b70;border-radius:10px;background:#292929;color:#fff;font:inherit}
 button{border:0;border-radius:10px;background:#818cff;color:#080b2d;font-weight:bold;font-size:15px;padding:12px;cursor:pointer;width:100%;margin-top:8px}
 .secondary{background:#414451;color:#fff}
 .danger{background:#a83240;color:#fff}
@@ -25,13 +28,14 @@ button{border:0;border-radius:10px;background:#818cff;color:#080b2d;font-weight:
 .sm{width:auto;margin:0;padding:6px 10px;font-size:12px}
 .actions{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
 .bottom{position:fixed;bottom:0;left:0;right:0;background:#202127;display:flex;gap:4px;padding:8px;z-index:10;border-top:1px solid #3a4055}
-.bottom button{background:#41424d;color:#fff;margin:0;padding:10px 2px;flex:1;font-size:13px}
+.bottom button{background:#41424d;color:#fff;margin:0;padding:10px 2px;flex:1;font-size:12px}
 .bottom button.active{background:#818cff;color:#080b2d}
 .bottom button.adm-tab{background:#d48817;color:#000}
 .muted{color:#b9bfd4;font-size:13px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px}
-.product{background:#1d2230;border:1px solid #3a4055;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between}
-.product img{width:100%;height:190px;object-fit:contain;background:#151821;padding:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.product{background:#1d2230;border:1px solid #3a4055;border-radius:14px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;position:relative}
+.product img{width:100%;height:185px;object-fit:contain;background:#151821;padding:6px}
+.fav-btn{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,0.65);color:#fff;padding:0;margin:0;font-size:17px;display:flex;align-items:center;justify-content:center}
 .info{padding:10px}
 .price{font-weight:bold;font-size:18px;margin:6px 0}
 .hidden{display:none!important}
@@ -47,10 +51,17 @@ button{border:0;border-radius:10px;background:#818cff;color:#080b2d;font-weight:
 </style>
 </head>
 <body>
-<header><div class="brand"><span>🛍️ MegaBazar</span><span id="roleBadge"></span></div><input id="search" type="search" placeholder="¿Qué estás buscando?"></header>
+<header>
+  <div class="brand"><span>🛍️ MegaBazar</span><span id="roleBadge"></span></div>
+  <div class="top-filters">
+    <input id="search" type="search" placeholder="¿Qué buscas?">
+    <select id="catFilter"><option value="">Todas las categorías</option></select>
+  </div>
+</header>
 <main id="app"><h1>MegaBazar</h1><p class="muted">Conectando con la tienda...</p></main>
 <nav class="bottom">
   <button id="nav-home" class="active">Inicio</button>
+  <button id="nav-favs">❤️ Favs</button>
   <button id="nav-sell">Vender</button>
   <button id="nav-cart">Carrito <span id="cnt">0</span></button>
   <button id="nav-account">Cuenta</button>
@@ -76,9 +87,17 @@ const auth = getAuth(appFB);
 const db = getFirestore(appFB);
 
 const ADMIN = 'carrete7575@gmail.com';
-const CK = 'mb_c';
-let page = 'home', admTab = 'caja', q = '', photo = '', stream = null, currentUser = null;
-let productsCache = [], ordersCache = [], usersCache = [], appConfig = { note: '', fee: 10, totalSales: 0 };
+const CK = 'mb_c', FK = 'mb_favs';
+const DEFAULT_CATS = [
+  "Moda", "Calzado", "Electrónica", "Electrodomésticos", "Hogar",
+  "Jardinería", "Bricolaje y herramientas", "Belleza y cuidados",
+  "Deportes", "Mascotas", "Videojuegos y consolas", "Libros",
+  "Bisutería y complementos", "Instrumentos musicales", "Juguetería", "Otros"
+];
+
+let page = 'home', admTab = 'caja', q = '', selCat = '', photo = '', stream = null, currentUser = null, reviewProdId = null;
+let productsCache = [], ordersCache = [], usersCache = [], reviewsCache = [];
+let appConfig = { note: '', fee: 10, totalSales: 0, categories: [...DEFAULT_CATS] };
 const appEl = document.getElementById('app');
 
 function esc(v){ return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
@@ -92,6 +111,13 @@ function saveCart(v){ localStorage.setItem(CK, JSON.stringify(v)); updateCartBad
 function updateCartBadge(){
   let tq = 0; getCart().forEach(x => tq += Number(x.qty||1));
   document.getElementById('cnt').textContent = tq;
+}
+
+function getFavs(){ try{ const v=JSON.parse(localStorage.getItem(FK)); return Array.isArray(v)?v:[]; }catch(e){ return []; } }
+function toggleFav(id){
+  let f = getFavs();
+  if(f.includes(id)) f = f.filter(x => x !== id); else f.push(id);
+  localStorage.setItem(FK, JSON.stringify(f));
 }
 
 function compressImg(dataUrl, callback){
@@ -108,13 +134,29 @@ function compressImg(dataUrl, callback){
   img.src = dataUrl;
 }
 
+function updateCatDropdown(){
+  const sel = document.getElementById('catFilter');
+  const cats = Array.isArray(appConfig.categories) && appConfig.categories.length ? appConfig.categories : DEFAULT_CATS;
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">Todas las categorías</option>' + cats.map(c => '<option value="'+esc(c)+'">'+esc(c)+'</option>').join('');
+  sel.value = cur;
+}
+
 async function syncData(){
   try {
     const cfgSnap = await getDoc(doc(db, 'config', 'main'));
-    if(cfgSnap.exists()) appConfig = { ...appConfig, ...cfgSnap.data() };
+    if(cfgSnap.exists()){
+      const data = cfgSnap.data();
+      appConfig = { ...appConfig, ...data };
+      if(!Array.isArray(appConfig.categories) || !appConfig.categories.length) appConfig.categories = [...DEFAULT_CATS];
+    }
+    updateCatDropdown();
     const snap = await getDocs(collection(db, 'products'));
     productsCache = [];
     snap.forEach(d => productsCache.push({ id: d.id, ...d.data() }));
+    const rSnap = await getDocs(collection(db, 'reviews'));
+    reviewsCache = [];
+    rSnap.forEach(d => reviewsCache.push({ id: d.id, ...d.data() }));
     if(isAdmin()){
       const oSnap = await getDocs(collection(db, 'orders'));
       ordersCache = [];
@@ -151,7 +193,7 @@ function updateAdminUI(){
 
 function go(p){
   stopCam(); page = p;
-  ['home','sell','cart','account','admin'].forEach(id => {
+  ['home','favs','sell','cart','account','admin'].forEach(id => {
     const el = document.getElementById('nav-'+id);
     if(el) el.classList.toggle('active', p === id);
   });
@@ -160,16 +202,20 @@ function go(p){
 }
 
 document.getElementById('nav-home').onclick = () => go('home');
+document.getElementById('nav-favs').onclick = () => go('favs');
 document.getElementById('nav-sell').onclick = () => go('sell');
 document.getElementById('nav-cart').onclick = () => go('cart');
 document.getElementById('nav-account').onclick = () => go('account');
 document.getElementById('nav-admin').onclick = () => go('admin');
-document.getElementById('search').oninput = (e) => { q = e.target.value.toLowerCase(); if(page!=='home') go('home'); else render(); };
+document.getElementById('search').oninput = (e) => { q = e.target.value.toLowerCase(); if(page!=='home' && page!=='favs') go('home'); else render(); };
+document.getElementById('catFilter').onchange = (e) => { selCat = e.target.value; if(page!=='home' && page!=='favs') go('home'); else render(); };
 
 async function render(){
   updateAdminUI();
   updateCartBadge();
-  if(page==='home') await home();
+  if(page==='home') await home(false);
+  else if(page==='favs') await home(true);
+  else if(page==='reviews') reviewsPage();
   else if(page==='sell') sell();
   else if(page==='cart') cart();
   else if(page==='account') account();
@@ -177,22 +223,41 @@ async function render(){
   else if(page==='admin') await admin();
 }
 
-async function home(){
+function getRatingInfo(prodId){
+  const list = reviewsCache.filter(r => r.prodId === prodId);
+  if(!list.length) return 'Sin reseñas';
+  const avg = list.reduce((s, r) => s + Number(r.stars||5), 0) / list.length;
+  return '⭐ ' + avg.toFixed(1) + ' (' + list.length + ')';
+}
+
+async function home(onlyFavs){
   await syncData();
-  let list = productsCache.filter(p => (p.name+' '+p.cat+' '+(p.desc||'')).toLowerCase().indexOf(q) >= 0);
+  const favs = getFavs();
+  let list = productsCache.filter(p => {
+    if(onlyFavs && !favs.includes(p.id)) return false;
+    if(selCat && p.cat !== selCat) return false;
+    return (p.name+' '+p.cat+' '+(p.desc||'')).toLowerCase().indexOf(q) >= 0;
+  });
   list.sort((a,b) => (b.featured?1:0) - (a.featured?1:0));
-  let h = (appConfig.note ? '<div class="banner">📢 '+esc(appConfig.note)+'</div>' : '') + '<h2>Artículos</h2>';
+  let h = (appConfig.note ? '<div class="banner">📢 '+esc(appConfig.note)+'</div>' : '') + '<h2>'+(onlyFavs?'❤️ Mis Favoritos':'Artículos')+'</h2>';
   if(!list.length){
-    h += '<div class="card"><p class="muted">No hay artículos todavía.</p><button id="bSell">Publicar el primero</button></div>';
+    h += '<div class="card"><p class="muted">'+(onlyFavs?'Aún no tienes artículos guardados en favoritos.':'No hay artículos en esta sección.')+'</p>'+(onlyFavs?'':'<button id="bSell">Publicar el primero</button>')+'</div>';
   } else {
     h += '<div class="grid">';
     list.forEach(p => {
-      h += '<div class="product"><img src="'+(p.img||'')+'" alt="'+esc(p.name)+'"><div class="info">'+(p.featured?'<span class="star">⭐ DESTACADO</span><br>':'')+'<b>'+esc(p.name)+'</b><div class="muted">'+esc(p.cat)+'</div><div class="price">'+eur(p.price)+'</div><button class="btn-add" data-id="'+p.id+'">Añadir</button><button class="secondary btn-rep" data-id="'+p.id+'">🚩 Reportar</button></div></div>';
+      const isFav = favs.includes(p.id);
+      h += '<div class="product"><button class="fav-btn" data-id="'+p.id+'">'+(isFav?'❤️':'🤍')+'</button><img src="'+(p.img||'')+'" alt="'+esc(p.name)+'"><div class="info">'+(p.featured?'<span class="star">⭐ DESTACADO</span><br>':'')+'<b>'+esc(p.name)+'</b><div class="muted">'+esc(p.cat)+'</div><div class="muted">'+getRatingInfo(p.id)+'</div><div class="price">'+eur(p.price)+'</div><button class="btn-add" data-id="'+p.id+'">Añadir</button><div class="actions"><button class="secondary sm btn-rev" data-id="'+p.id+'" style="flex:1">⭐ Reseñas</button><button class="secondary sm btn-rep" data-id="'+p.id+'">🚩</button></div></div></div>';
     });
     h += '</div>';
   }
   appEl.innerHTML = h;
   if(document.getElementById('bSell')) document.getElementById('bSell').onclick = () => go('sell');
+  document.querySelectorAll('.fav-btn').forEach(b => b.onclick = () => {
+    toggleFav(b.getAttribute('data-id')); render();
+  });
+  document.querySelectorAll('.btn-rev').forEach(b => b.onclick = () => {
+    reviewProdId = b.getAttribute('data-id'); go('reviews');
+  });
   document.querySelectorAll('.btn-add').forEach(b => {
     b.onclick = () => {
       const id = b.getAttribute('data-id'), p = productsCache.find(x => x.id === id);
@@ -212,6 +277,53 @@ async function home(){
     };
   });
 }
+function reviewsPage(){
+  const p = productsCache.find(x => x.id === reviewProdId);
+  if(!p){ go('home'); return; }
+  const list = reviewsCache.filter(r => r.prodId === p.id).sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+  let h = '<button class="secondary sm" id="backHome">← Volver a la tienda</button><h2>⭐ Valoraciones: '+esc(p.name)+'</h2><div class="card"><p><b>'+getRatingInfo(p.id)+'</b> | Precio: <b>'+eur(p.price)+'</b></p><p class="muted">'+esc(p.desc||'Sin descripción.')+'</p></div>';
+
+  if(currentUser){
+    h += '<div class="card"><h3>Dejar tu valoración</h3><form id="revForm"><label>Puntuación</label><select id="revStars"><option value="5">⭐⭐⭐⭐⭐ (5 - Excelente)</option><option value="4">⭐⭐⭐⭐ (4 - Muy bueno)</option><option value="3">⭐⭐⭐ (3 - Normal)</option><option value="2">⭐⭐ (2 - Regular)</option><option value="1">⭐ (1 - Malo)</option></select><label>Tu comentario</label><textarea id="revText" rows="2" required placeholder="Escribe tu opinión sobre el producto o vendedor..."></textarea><button type="submit" id="revBtn">Publicar reseña</button></form></div>';
+  } else {
+    h += '<div class="card"><p class="muted">Inicia sesión en Cuenta para dejar una valoración.</p></div>';
+  }
+
+  h += '<div class="card"><h3>Opiniones de compradores ('+list.length+')</h3>';
+  if(!list.length) h += '<p class="muted">Todavía no hay reseñas para este artículo.</p>';
+  list.forEach(r => {
+    h += '<div class="row"><div><b>'+'⭐'.repeat(Number(r.stars||5))+'</b> <span class="muted">'+esc(r.user)+' ('+fDate(r.createdAt)+')</span><div>'+esc(r.text)+'</div></div>'+(isAdmin()?'<button class="danger sm del-rev" data-id="'+r.id+'">Borrar</button>':'')+'</div>';
+  });
+  h += '</div>';
+  appEl.innerHTML = h;
+
+  document.getElementById('backHome').onclick = () => go('home');
+  if(document.getElementById('revForm')){
+    document.getElementById('revForm').onsubmit = async (e) => {
+      e.preventDefault();
+      if(await checkBanned(currentUser.email)){ alert('Tu cuenta está bloqueada.'); return; }
+      const btn = document.getElementById('revBtn'); btn.disabled = true;
+      try {
+        await addDoc(collection(db, 'reviews'), {
+          prodId: p.id,
+          user: currentUser.email,
+          stars: Number(document.getElementById('revStars').value),
+          text: document.getElementById('revText').value.trim(),
+          createdAt: Date.now()
+        });
+        await syncData();
+        reviewsPage();
+      } catch(err) { alert('Error: ' + err.message); btn.disabled = false; }
+    };
+  }
+  document.querySelectorAll('.del-rev').forEach(b => b.onclick = async () => {
+    if(!confirm('¿Borrar esta reseña?')) return;
+    await deleteDoc(doc(db, 'reviews', b.getAttribute('data-id')));
+    await syncData();
+    reviewsPage();
+  });
+}
+
 function sell(){
   if(!currentUser){
     appEl.innerHTML = '<h2>Publicar artículo</h2><div class="card"><p>Debes iniciar sesión para vender artículos en MegaBazar.</p><button id="goAcc">Ir a mi cuenta</button></div>';
@@ -219,7 +331,10 @@ function sell(){
     return;
   }
   photo = '';
-  appEl.innerHTML = '<h2>Publicar artículo</h2><div class="card"><form id="f"><label>Nombre del artículo</label><input id="n" required><label>Categoría</label><select id="c"><option>Moda</option><option>Electrónica</option><option>Hogar</option><option>Deportes</option><option>Otros</option></select><label>¿Cuánto quieres ganar tú? (€)</label><input id="pr" type="number" step="0.01" min="0.5" required><div id="calcBox" class="banner" style="margin-top:8px">Precio final para el comprador: <b>0.00 €</b></div><label>Descripción</label><textarea id="d" rows="3"></textarea><label>Foto del artículo</label><input id="fileIn" type="file" accept="image/*"><button type="button" class="secondary" id="camBtn">📷 Usar cámara</button><video id="vid" class="hidden" autoplay playsinline></video><button type="button" class="warn hidden" id="snapBtn">Capturar foto</button><img id="prev" class="preview hidden"><button type="submit" id="subBtn">Publicar artículo</button></form></div>';
+  const cats = Array.isArray(appConfig.categories) && appConfig.categories.length ? appConfig.categories : DEFAULT_CATS;
+  const catOpts = cats.map(c => '<option value="'+esc(c)+'">'+esc(c)+'</option>').join('');
+
+  appEl.innerHTML = '<h2>Publicar artículo</h2><div class="card"><form id="f"><label>Nombre del artículo</label><input id="n" required><label>Categoría</label><select id="c">'+catOpts+'</select><label>¿Cuánto quieres ganar tú? (€)</label><input id="pr" type="number" step="0.01" min="0.5" required><div id="calcBox" class="banner" style="margin-top:8px">Precio final para el comprador: <b>0.00 €</b></div><label>Descripción</label><textarea id="d" rows="3"></textarea><label>Foto del artículo</label><input id="fileIn" type="file" accept="image/*"><button type="button" class="secondary" id="camBtn">📷 Usar cámara</button><video id="vid" class="hidden" autoplay playsinline></video><button type="button" class="warn hidden" id="snapBtn">Capturar foto</button><img id="prev" class="preview hidden"><button type="submit" id="subBtn">Publicar artículo</button></form></div>';
 
   const calcFinal = (v) => v > 0 ? Number(((v + 0.25) / 0.885).toFixed(2)) : 0;
 
@@ -348,7 +463,9 @@ function account(){
   });
   document.getElementById('delAccBtn').onclick = async () => {
     if(!confirm('¿Seguro que deseas eliminar tu cuenta permanentemente?')) return;
+    const em = currentUser.email.toLowerCase();
     try {
+      await deleteDoc(doc(db, 'users', em));
       await deleteUser(currentUser);
       alert('Cuenta eliminada.');
     } catch(e) {
@@ -368,11 +485,18 @@ async function admin(){
   const sales = Number(appConfig.totalSales || 0);
   const earnings = sales * (fee / 100);
   const repCount = productsCache.filter(x => x.reported).length;
+  const cats = Array.isArray(appConfig.categories) && appConfig.categories.length ? appConfig.categories : DEFAULT_CATS;
 
   let h = '<h2>👑 Control Total Admin</h2><div class="tabs"><button class="'+(admTab==='caja'?'sel':'')+'" id="tCaja">💰 Caja</button><button class="'+(admTab==='pedidos'?'sel':'')+'" id="tPed">📦 Pedidos ('+ordersCache.length+')</button><button class="'+(admTab==='items'?'sel':'')+'" id="tItems">🏷️ Artículos ('+productsCache.length+')</button><button class="'+(admTab==='users'?'sel':'')+'" id="tUsers">👥 Usuarios ('+usersCache.length+')</button></div>';
 
   if(admTab === 'caja'){
     h += '<div class="admin-card"><div class="muted">Artículos: <b>'+productsCache.length+'</b> | Reportados: <b>'+repCount+'</b> | Pedidos: <b>'+ordersCache.length+'</b></div><hr style="border-color:#555;margin:10px 0"><div class="muted">Ventas totales: <b>'+eur(sales)+'</b> (Comisión '+fee+'%)</div><div class="money-big">Ganancias: '+eur(earnings)+'</div><label>Comisión (%)</label><input id="feeIn" type="number" value="'+fee+'"><label>Anuncio global en portada</label><input id="noteIn" value="'+esc(appConfig.note || '')+'"><button class="warn" id="saveCfg">Guardar configuración</button><button class="danger" id="resetSales">Poner ventas a 0.00 €</button></div>';
+
+    h += '<div class="card"><h3>📂 Gestionar Categorías ('+cats.length+')</h3><div class="actions" style="margin-bottom:10px"><input id="newCatIn" placeholder="Nombre de nueva categoría..." style="flex:2"><button class="ok sm" id="addCatBtn" style="flex:1;padding:11px">+ Añadir</button></div>';
+    cats.forEach((c, idx) => {
+      h += '<div class="row"><b>'+esc(c)+'</b><button class="danger sm del-cat" data-i="'+idx+'">Borrar</button></div>';
+    });
+    h += '</div>';
   } else if(admTab === 'pedidos'){
     h += '<div class="card"><h3>Historial de Pedidos ('+ordersCache.length+')</h3>';
     if(!ordersCache.length) h += '<p class="muted">Aún no hay pedidos.</p>';
@@ -393,7 +517,7 @@ async function admin(){
     if(!usersCache.length) h += '<p class="muted">No hay usuarios registrados.</p>';
     usersCache.forEach(u => {
       const isMe = u.email === ADMIN;
-      h += '<div class="row"><div><span class="'+(u.banned?'badge':'badge-ok')+'">'+(u.banned?'BLOQUEADO':'ACTIVO')+'</span> <b>'+esc(u.email)+'</b><div class="muted">Acceso: '+fDate(u.lastSeen)+'</div></div><div class="actions">'+(!isMe?'<button class="'+(u.banned?'ok':'danger')+' sm ban-u" data-em="'+esc(u.email)+'" data-b="'+(u.banned?1:0)+'">'+(u.banned?'Desbloquear':'Bloquear')+'</button>':'<span class="star">ADMIN</span>')+'</div></div>';
+      h += '<div class="row"><div><span class="'+(u.banned?'badge':'badge-ok')+'">'+(u.banned?'BLOQUEADO':'ACTIVO')+'</span> <b>'+esc(u.email)+'</b><div class="muted">Acceso: '+fDate(u.lastSeen)+'</div></div><div class="actions">'+(!isMe?'<button class="'+(u.banned?'ok':'warn')+' sm ban-u" data-em="'+esc(u.email)+'" data-b="'+(u.banned?1:0)+'">'+(u.banned?'Desbloquear':'Bloquear')+'</button><button class="danger sm del-u" data-em="'+esc(u.email)+'">Borrar cuenta</button>':'<span class="star">ADMIN</span>')+'</div></div>';
     });
     h += '</div>';
   }
@@ -412,13 +536,27 @@ async function admin(){
       await setDoc(doc(db, 'config', 'main'), {
         fee: Number(document.getElementById('feeIn').value) || 10,
         note: document.getElementById('noteIn').value.trim(),
-        totalSales: sales
+        totalSales: sales,
+        categories: cats
       });
       alert('Configuración guardada');
     });
     document.getElementById('resetSales').onclick = () => {
-      if(confirm('¿Poner ventas a 0.00 €?')) runAdm(() => setDoc(doc(db, 'config', 'main'), { fee, note: appConfig.note||'', totalSales: 0 }));
+      if(confirm('¿Poner ventas a 0.00 €?')) runAdm(() => setDoc(doc(db, 'config', 'main'), { fee, note: appConfig.note||'', totalSales: 0, categories: cats }));
     };
+    document.getElementById('addCatBtn').onclick = () => {
+      const val = document.getElementById('newCatIn').value.trim();
+      if(!val) return;
+      if(cats.includes(val)){ alert('Esa categoría ya existe.'); return; }
+      const updated = [...cats, val];
+      runAdm(() => setDoc(doc(db, 'config', 'main'), { categories: updated }, { merge: true }));
+    };
+    document.querySelectorAll('.del-cat').forEach(b => b.onclick = () => {
+      const idx = Number(b.getAttribute('data-i'));
+      if(!confirm('¿Borrar la categoría "' + cats[idx] + '"?')) return;
+      const updated = cats.filter((_, i) => i !== idx);
+      runAdm(() => setDoc(doc(db, 'config', 'main'), { categories: updated }, { merge: true }));
+    });
   }
 
   document.querySelectorAll('.ord-ok').forEach(b => b.onclick = () => {
@@ -452,6 +590,15 @@ async function admin(){
     const em = b.getAttribute('data-em'), cur = b.getAttribute('data-b') === '1';
     runAdm(() => setDoc(doc(db, 'users', em), { banned: !cur }, { merge: true }));
   });
+  document.querySelectorAll('.del-u').forEach(b => b.onclick = () => {
+    const em = b.getAttribute('data-em');
+    if(!confirm('¿Eliminar permanentemente la cuenta y anuncios de ' + em + '?')) return;
+    runAdm(async () => {
+      await deleteDoc(doc(db, 'users', em));
+      const userProds = productsCache.filter(x => x.seller === em);
+      for(const up of userProds) await deleteDoc(doc(db, 'products', up.id));
+    });
+  });
 }
 
 onAuthStateChanged(auth, async user => {
@@ -462,10 +609,6 @@ onAuthStateChanged(auth, async user => {
   render();
 });
 if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js'); }
-</script>
-</body>
-</html>
-
 </script>
 </body>
 </html>
