@@ -13,7 +13,10 @@ header{background:#080b2d;padding:14px 16px;position:sticky;top:0;z-index:5}
 .brand{font-size:24px;font-weight:bold;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
 .top-filters{display:flex;gap:6px}
 .top-filters input{flex:2}
-.top-filters select{flex:1}
+.cat-bar{display:flex;gap:6px;overflow-x:auto;padding-top:10px;scrollbar-width:none}
+.cat-bar::-webkit-scrollbar{display:none}
+.cat-chip{width:auto;margin:0;padding:6px 12px;border-radius:20px;background:#292d3e;color:#edf0ff;font-size:13px;white-space:nowrap;border:1px solid #454b66}
+.cat-chip.sel{background:#818cff;color:#080b2d;border-color:#818cff}
 main{padding:16px;max-width:850px;margin:auto}
 .card{background:#1d2230;border:1px solid #3a4055;border-radius:16px;padding:16px;margin:14px 0}
 .admin-card{background:#252218;border:2px solid #d48817;border-radius:16px;padding:16px;margin:14px 0}
@@ -53,10 +56,8 @@ button{border:0;border-radius:10px;background:#818cff;color:#080b2d;font-weight:
 <body>
 <header>
   <div class="brand"><span>🛍️ MegaBazar</span><span id="roleBadge"></span></div>
-  <div class="top-filters">
-    <input id="search" type="search" placeholder="¿Qué buscas?">
-    <select id="catFilter"><option value="">Todas las categorías</option></select>
-  </div>
+  <input id="search" type="search" placeholder="¿Qué estás buscando?">
+  <div id="catBar" class="cat-bar"></div>
 </header>
 <main id="app"><h1>MegaBazar</h1><p class="muted">Conectando con la tienda...</p></main>
 <nav class="bottom">
@@ -135,12 +136,21 @@ function compressImg(dataUrl, callback){
 }
 
 function updateCatDropdown(){
-  const sel = document.getElementById('catFilter');
+  const bar = document.getElementById('catBar');
+  if(!bar) return;
   const cats = Array.isArray(appConfig.categories) && appConfig.categories.length ? appConfig.categories : DEFAULT_CATS;
-  const cur = sel.value;
-  sel.innerHTML = '<option value="">Todas las categorías</option>' + cats.map(c => '<option value="'+esc(c)+'">'+esc(c)+'</option>').join('');
-  sel.value = cur;
+  const all = ['Todas', ...cats];
+  bar.innerHTML = all.map(c => {
+    const val = c === 'Todas' ? '' : c;
+    return '<button type="button" class="cat-chip'+(selCat===val?' sel':'')+'" data-cat="'+esc(val)+'">'+esc(c)+'</button>';
+  }).join('');
+  bar.querySelectorAll('.cat-chip').forEach(b => b.onclick = () => {
+    selCat = b.getAttribute('data-cat');
+    updateCatDropdown();
+    if(page!=='home' && page!=='favs') go('home'); else render();
+  });
 }
+
 
 async function syncData(){
   try {
@@ -208,7 +218,7 @@ document.getElementById('nav-cart').onclick = () => go('cart');
 document.getElementById('nav-account').onclick = () => go('account');
 document.getElementById('nav-admin').onclick = () => go('admin');
 document.getElementById('search').oninput = (e) => { q = e.target.value.toLowerCase(); if(page!=='home' && page!=='favs') go('home'); else render(); };
-document.getElementById('catFilter').onchange = (e) => { selCat = e.target.value; if(page!=='home' && page!=='favs') go('home'); else render(); };
+
 
 async function render(){
   updateAdminUI();
