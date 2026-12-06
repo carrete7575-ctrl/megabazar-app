@@ -410,7 +410,9 @@ function cart(){
     const sub = it.price * (it.qty||1); total += sub;
     h += '<div class="row"><div><b>'+esc(it.name)+'</b><div class="muted">'+eur(it.price)+' x '+it.qty+'</div></div><div><b>'+eur(sub)+'</b> <button class="danger sm rem-c" data-i="'+idx+'">X</button></div></div>';
   });
-  h += '<h3>Total: '+eur(total)+'</h3><button id="buyBtn">Finalizar compra</button></div>';
+  h += '<h3>Total: '+eur(total)+' <span class="badge-ok">🚚 Envío incluido</span></h3></div>';
+
+  h += '<div class="card"><h3>📍 Datos de envío</h3><label>Nombre y apellidos del destinatario</label><input id="shipName" placeholder="Ej: Ana García López" required><label>Dirección completa (Calle, número, piso/puerta)</label><textarea id="shipStreet" rows="3" placeholder="Ej: Calle Alfonso I, nº 15, 3º B" required></textarea><label>Código postal y Ciudad</label><input id="shipCity" placeholder="Ej: 50001 Zaragoza" required><label>Teléfono de contacto para el repartidor (opcional)</label><input id="shipPhone" type="tel" placeholder="Ej: 600 123 456"><button id="buyBtn">Finalizar compra</button></div>';
   appEl.innerHTML = h;
 
   document.querySelectorAll('.rem-c').forEach(b => b.onclick = () => {
@@ -420,14 +422,21 @@ function cart(){
   document.getElementById('buyBtn').onclick = async () => {
     if(!currentUser){ alert('Inicia sesión en Cuenta para comprar.'); go('account'); return; }
     if(await checkBanned(currentUser.email)){ alert('Tu cuenta está bloqueada.'); return; }
+    const sName = document.getElementById('shipName').value.trim();
+    const sStreet = document.getElementById('shipStreet').value.trim();
+    const sCity = document.getElementById('shipCity').value.trim();
+    const sPhone = document.getElementById('shipPhone').value.trim();
+    if(!sName || !sStreet || !sCity){
+      alert('Por favor, rellena tu nombre, calle y código postal/ciudad para el envío.');
+      return;
+    }
+    const fullAddr = sName + ' | ' + sStreet + ', ' + sCity + (sPhone ? ' (Tel: ' + sPhone + ')' : '');
     const btn = document.getElementById('buyBtn'); btn.disabled = true; btn.textContent = 'Procesando...';
     try {
-      const addr = prompt('Escribe tu dirección completa de envío (Calle, número, CP, ciudad):');
-      if(!addr || !addr.trim()){ btn.disabled = false; btn.textContent = 'Finalizar compra'; return; }
       const firstProd = productsCache.find(p => p.id === c[0].id);
       const sellerEmail = firstProd ? (firstProd.seller || '') : '';
       const itemsText = c.map(x => x.qty + 'x ' + x.name).join(', ');
-      await addDoc(collection(db, 'orders'), { buyer: currentUser.email, seller: sellerEmail, address: addr.trim(), items: itemsText, total: total, status: 'Pendiente', carrier: '', tracking: '', createdAt: Date.now() });
+      await addDoc(collection(db, 'orders'), { buyer: currentUser.email, seller: sellerEmail, address: fullAddr, items: itemsText, total: total, status: 'Pendiente', carrier: '', tracking: '', createdAt: Date.now() });
       const newSales = Number(appConfig.totalSales || 0) + total;
       await setDoc(doc(db, 'config', 'main'), { totalSales: newSales }, { merge: true });
       saveCart([]);
@@ -436,6 +445,10 @@ function cart(){
     } catch(err) {
       alert('Error al comprar: ' + err.message);
       btn.disabled = false; btn.textContent = 'Finalizar compra';
+    }
+  };
+}
+
     }
   };
 }
