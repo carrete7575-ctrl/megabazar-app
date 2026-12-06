@@ -470,8 +470,6 @@ function account(){
     };
     return;
   }
-
-  }
   const myItems = productsCache.filter(p => p.seller === currentUser.email);
   const mySales = ordersCache.filter(o => o.seller === currentUser.email);
   const myPurchases = ordersCache.filter(o => o.buyer === currentUser.email);
