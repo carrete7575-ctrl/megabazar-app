@@ -450,17 +450,27 @@ function cart(){
 }
 function account(){
   if(!currentUser){
-    appEl.innerHTML = '<h2>Cuenta</h2><div class="card"><label>Correo electrónico</label><input id="em" type="email"><label>Contraseña</label><input id="pw" type="password"><button id="logBtn">Iniciar sesión</button><button class="secondary" id="regBtn">Crear cuenta nueva</button><p class="muted" style="margin-top:14px;text-align:center"><a href="#" id="privLnk" style="color:#818cff">Política de privacidad</a></p></div>';
+    appEl.innerHTML = '<h2>Cuenta</h2><div class="card"><p class="muted">Escribe tu correo y contraseña para entrar o crear tu cuenta nueva:</p><label>Correo electrónico</label><input id="em" type="email" placeholder="tu@correo.com"><label>Contraseña (mínimo 6 caracteres)</label><input id="pw" type="password" placeholder="••••••"><button id="logBtn">Iniciar sesión</button><button class="secondary" id="regBtn">Crear cuenta nueva</button><p class="muted" style="margin-top:14px;text-align:center"><a href="#" id="privLnk" style="color:#818cff">Política de privacidad</a></p></div>';
     document.getElementById('privLnk').onclick = (e) => { e.preventDefault(); go('privacy'); };
+    const showAuthErr = (e) => {
+      const c = e.code || '';
+      if(c.includes('invalid-email')) alert('Por favor, escribe arriba un correo electrónico válido (ejemplo: nombre@gmail.com).');
+      else if(c.includes('weak-password')) alert('La contraseña debe tener al menos 6 caracteres.');
+      else if(c.includes('email-already-in-use')) alert('Este correo ya está registrado. Pulsa en "Iniciar sesión".');
+      else if(c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found')) alert('Correo o contraseña incorrectos.');
+      else alert('Error: ' + e.message);
+    };
     document.getElementById('logBtn').onclick = async () => {
       try { await signInWithEmailAndPassword(auth, document.getElementById('em').value.trim(), document.getElementById('pw').value); }
-      catch(e) { alert('Error: ' + e.message); }
+      catch(e) { showAuthErr(e); }
     };
     document.getElementById('regBtn').onclick = async () => {
       try { await createUserWithEmailAndPassword(auth, document.getElementById('em').value.trim(), document.getElementById('pw').value); }
-      catch(e) { alert('Error: ' + e.message); }
+      catch(e) { showAuthErr(e); }
     };
     return;
+  }
+
   }
   const myItems = productsCache.filter(p => p.seller === currentUser.email);
   const mySales = ordersCache.filter(o => o.seller === currentUser.email);
