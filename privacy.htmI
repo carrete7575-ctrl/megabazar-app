@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Política de Privacidad - MegaBazar</title>
+  <style>
+    body { font-family: Arial, sans-serif; line-height: 1.6; max-width: 800px; margin: 40px auto; padding: 0 20px; color: #222; }
+    h1, h2 { color: #0b57d0; }
+  </style>
+</head>
+<body>
+  <h1>Política de Privacidad de MegaBazar</h1>
+  <p><strong>Última actualización:</strong> 28 de diciembre de 2026</p>
+  <p><strong>MegaBazar</strong> respeta la privacidad de sus usuarios. Esta política explica qué datos recopilamos y cómo los utilizamos.</p>
+
+  <h2>1. Datos que recopilamos</h2>
+  <p>Para crear una cuenta y publicar o comprar productos en el marketplace, recopilamos tu dirección de correo electrónico, nombre de usuario y los anuncios o fotografías que decidas publicar voluntariamente.</p>
+
+  <h2>2. Uso de la información</h2>
+  <p>Los datos se utilizan exclusivamente para gestionar tu cuenta, mostrar tus anuncios a otros usuarios y permitir la comunicación entre compradores y vendedores. No vendemos ni cedemos tus datos personales a terceros.</p>
+
+  <h2>3. Seguridad de los datos</h2>
+  <p>Toda la información se transmite de forma cifrada mediante protocolo HTTPS y se almacena en servidores seguros.</p>
+
+  <h2>4. Eliminación de cuenta y datos</h2>
+  <p>Puedes solicitar la eliminación completa de tu cuenta y de todos tus datos asociados en cualquier momento desde los ajustes de tu perfil dentro de la aplicación o enviando un correo electrónico a <strong>carrete7575@gmail.com</strong> con el asunto "Eliminar cuenta MegaBazar". Tu solicitud se procesará en un plazo máximo de 7 días.</p>
+
+  <h2>5. Contacto</h2>
+  <p>Si tienes dudas sobre esta política, puedes contactar con el desarrollador en: <strong>carrete7575@gmail.com</strong>.</p>
+</body>
+</html>
